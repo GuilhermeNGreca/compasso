@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import type { Metadata } from 'next';
 import { exigirAdmin } from '@/lib/auth/sessao';
+import { BotaoStatusEscola, FormularioLimite } from '@/modules/plataforma/components/AcoesEscola';
 import { listarEscolas } from '@/modules/plataforma/plataforma.service';
 
 export const metadata: Metadata = { title: 'Escolas' };
@@ -26,16 +27,19 @@ export default async function PaginaAdmin() {
     <Stack gap="lg">
       <div>
         <Title order={2}>Escolas</Title>
-        <Text c="dimmed">Escolas cadastradas na plataforma.</Text>
+        <Text c="dimmed">
+          Escolas cadastradas na plataforma. Bloquear impede o acesso de todos da escola.
+        </Text>
       </div>
       <Paper withBorder>
-        <TableScrollContainer minWidth={480}>
+        <TableScrollContainer minWidth={640}>
           <Table verticalSpacing="sm" horizontalSpacing="md">
             <TableThead>
               <TableTr>
                 <TableTh>Escola</TableTh>
                 <TableTh>Status</TableTh>
-                <TableTh>Professores independentes</TableTh>
+                <TableTh>Professores independentes (usados de limite)</TableTh>
+                <TableTh />
               </TableTr>
             </TableThead>
             <TableTbody>
@@ -53,7 +57,10 @@ export default async function PaginaAdmin() {
                     </Badge>
                   </TableTd>
                   <TableTd>
-                    {escola.independentesUsados} de {escola.limiteIndependentes}
+                    <FormularioLimite escola={escola} />
+                  </TableTd>
+                  <TableTd>
+                    <BotaoStatusEscola escola={escola} />
                   </TableTd>
                 </TableTr>
               ))}
