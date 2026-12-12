@@ -1,0 +1,9 @@
+node_modules
+.next
+pnpm-lock.yaml
+prisma/migrations
+src/generated
+.claude
+CLAUDE.md
+prompt-inicial.md
+AGENTS.md

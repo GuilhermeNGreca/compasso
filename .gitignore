@@ -1,9 +1,18 @@
-﻿# Dependências
+# Dependências
 node_modules/
 
 # Next.js
 .next/
 out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Código gerado pelo Prisma
+src/generated/
+
+# Testes
+coverage/
 
 # Variáveis de ambiente (nunca versionar)
 .env
