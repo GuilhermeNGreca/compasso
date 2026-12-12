@@ -1,7 +1,6 @@
-import { hashPassword } from 'better-auth/crypto';
 import type { TipoProfessor } from '@/generated/prisma/client';
+import { emTransacao } from '@/lib/transacao';
 import * as escolasService from '@/modules/escolas/escolas.service';
-import { gerarSenhaProvisoria } from '@/modules/usuarios/senha-provisoria';
 import * as usuariosService from '@/modules/usuarios/usuarios.service';
 import * as professoresRepository from './professores.repository';
 import type { NovoProfessor } from './professores.schemas';
@@ -58,25 +57,28 @@ export async function cadastrarProfessor(escolaId: string, dados: NovoProfessor)
     if (jaProfessor) throw new ErroProfessor('Esta pessoa já é professora desta escola.');
   }
 
-  const senhaProvisoria = existente ? null : gerarSenhaProvisoria();
-
-  await professoresRepository.criarProfessor({
-    escolaId,
-    usuarioExistenteId: existente?.id ?? null,
-    novoUsuario: senhaProvisoria
-      ? {
-          nome: dados.nome,
-          email: dados.email,
-          senhaCriptografada: await hashPassword(senhaProvisoria),
-        }
-      : null,
-    nome: dados.nome,
-    telefone: dados.telefone,
-    tipo: dados.tipo,
-    percentualProfessor: percentualPorTipo(dados.tipo, dados.percentualProfessor),
+  return emTransacao(async (tx) => {
+    const { usuarioId, senhaProvisoria } = await usuariosService.criarOuReaproveitarLogin(
+      { nome: dados.nome, email: dados.email },
+      tx,
+    );
+    await usuariosService.vincular(escolaId, usuarioId, 'PROFESSOR', tx);
+    const professor = await professoresRepository.criarProfessor(
+      {
+        escolaId,
+        usuarioId,
+        nome: dados.nome,
+        telefone: dados.telefone,
+        tipo: dados.tipo,
+        percentualProfessor: percentualPorTipo(dados.tipo, dados.percentualProfessor),
+      },
+      tx,
+    );
+    if (dados.tipo === 'INDEPENDENTE') {
+      await escolasService.garantirRegrasDoIndependente(escolaId, professor.id, tx);
+    }
+    return { senhaProvisoria };
   });
-
-  return { senhaProvisoria };
 }
 
 export async function alterarTipoEPercentual(
@@ -91,9 +93,17 @@ export async function alterarTipoEPercentual(
   const viraIndependente = tipo === 'INDEPENDENTE' && professor.tipo !== 'INDEPENDENTE';
   if (viraIndependente && professor.ativo) await garantirVagaDeIndependente(escolaId);
 
-  await professoresRepository.atualizarTipoEPercentual(escolaId, professorId, {
-    tipo,
-    percentualProfessor: percentualPorTipo(tipo, percentual),
+  await emTransacao(async (tx) => {
+    await professoresRepository.atualizarTipoEPercentual(
+      escolaId,
+      professorId,
+      { tipo, percentualProfessor: percentualPorTipo(tipo, percentual) },
+      tx,
+    );
+    // Ao virar independente, ganha regras próprias (multa, juros, reposição)
+    if (tipo === 'INDEPENDENTE') {
+      await escolasService.garantirRegrasDoIndependente(escolaId, professorId, tx);
+    }
   });
 }
 

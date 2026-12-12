@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import type { Db } from '@/lib/transacao';
 
 // Repository: só lê e grava no banco.
 
@@ -11,39 +12,25 @@ export async function slugEmUso(slug: string) {
   return escola !== null;
 }
 
-/**
- * Cria, numa única transação: a pessoa (com a senha), a escola, o vínculo de DONO
- * e as regras padrão. Se qualquer parte falhar, nada é gravado.
- */
-export function criarEscolaComDono(dados: {
-  nomeEscola: string;
-  slug: string;
-  nomeDono: string;
-  email: string;
-  senhaCriptografada: string;
-}) {
-  return prisma.$transaction(async (tx) => {
-    const usuario = await tx.usuario.create({
-      data: { nome: dados.nomeDono, email: dados.email },
-    });
-    // Conta de e-mail e senha no formato do Better Auth
-    await tx.conta.create({
-      data: {
-        usuarioId: usuario.id,
-        accountId: usuario.id,
-        providerId: 'credential',
-        password: dados.senhaCriptografada,
-      },
-    });
-    const escola = await tx.escola.create({
-      data: { nome: dados.nomeEscola, slug: dados.slug, email: dados.email },
-    });
-    await tx.vinculo.create({
-      data: { escolaId: escola.id, usuarioId: usuario.id, papel: 'DONO' },
-    });
-    await tx.regras.create({ data: { escolaId: escola.id } });
-    return { usuario, escola };
-  });
+export function criarEscola(dados: { nome: string; slug: string; email: string }, db: Db = prisma) {
+  return db.escola.create({ data: dados });
+}
+
+/** Regras padrão: da escola (professorDonoId vazio) ou de um professor independente. */
+export async function criarRegras(
+  escolaId: string,
+  professorDonoId: string | null,
+  db: Db = prisma,
+) {
+  await db.regras.create({ data: { escolaId, professorDonoId } });
+}
+
+export function buscarRegrasDoIndependente(
+  escolaId: string,
+  professorDonoId: string,
+  db: Db = prisma,
+) {
+  return db.regras.findFirst({ where: { escolaId, professorDonoId } });
 }
 
 export async function atualizarDadosEscola(

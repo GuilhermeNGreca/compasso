@@ -1,4 +1,7 @@
 import type { Papel } from '@/generated/prisma/client';
+import { hashPassword } from 'better-auth/crypto';
+import type { Db } from '@/lib/transacao';
+import { gerarSenhaProvisoria } from './senha-provisoria';
 import * as usuariosRepository from './usuarios.repository';
 
 export type Area = 'painel' | 'professor' | 'portal' | 'admin';
@@ -106,4 +109,50 @@ export async function marcarSenhaTrocada(usuarioId: string) {
 
 export async function buscarUsuarioPorEmail(email: string) {
   return usuariosRepository.buscarUsuarioPorEmail(email.toLowerCase());
+}
+
+/** Cria a pessoa com a senha escolhida por ela (ex.: dono no cadastro da escola). */
+export async function criarLoginComSenha(
+  dados: { nome: string; email: string; senha: string },
+  db?: Db,
+) {
+  return usuariosRepository.criarUsuarioComConta(
+    {
+      nome: dados.nome,
+      email: dados.email.toLowerCase(),
+      senhaCriptografada: await hashPassword(dados.senha),
+      precisaTrocarSenha: false,
+    },
+    db,
+  );
+}
+
+/**
+ * Login para quem a escola cadastra (professor, aluno, responsável).
+ * Se o e-mail já tem conta, reaproveita (a pessoa entra com a senha dela).
+ * Senão, cria com senha provisória e devolve essa senha para a escola repassar.
+ */
+export async function criarOuReaproveitarLogin(
+  dados: { nome: string; email: string },
+  db?: Db,
+): Promise<{ usuarioId: string; senhaProvisoria: string | null }> {
+  const email = dados.email.toLowerCase();
+  const existente = await usuariosRepository.buscarUsuarioPorEmail(email);
+  if (existente) return { usuarioId: existente.id, senhaProvisoria: null };
+
+  const senhaProvisoria = gerarSenhaProvisoria();
+  const usuario = await usuariosRepository.criarUsuarioComConta(
+    {
+      nome: dados.nome,
+      email,
+      senhaCriptografada: await hashPassword(senhaProvisoria),
+      precisaTrocarSenha: true,
+    },
+    db,
+  );
+  return { usuarioId: usuario.id, senhaProvisoria };
+}
+
+export function vincular(escolaId: string, usuarioId: string, papel: Papel, db?: Db) {
+  return usuariosRepository.garantirVinculo(escolaId, usuarioId, papel, db);
 }

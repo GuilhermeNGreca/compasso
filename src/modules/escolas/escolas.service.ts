@@ -1,4 +1,4 @@
-import { hashPassword } from 'better-auth/crypto';
+import { emTransacao, type Db } from '@/lib/transacao';
 import * as usuariosService from '@/modules/usuarios/usuarios.service';
 import * as escolasRepository from './escolas.repository';
 import type { CadastroEscola, DadosEscola, DadosRegras } from './escolas.schemas';
@@ -26,6 +26,10 @@ async function gerarSlugLivre(nome: string): Promise<string> {
   return slug;
 }
 
+/**
+ * Cadastro da escola, numa transação só: a pessoa (com a senha dela), a escola,
+ * o vínculo de DONO e as regras padrão. Se algo falhar, nada é gravado.
+ */
 export async function cadastrarEscola(dados: CadastroEscola) {
   const email = dados.email.toLowerCase();
   if (await usuariosService.emailJaCadastrado(email)) {
@@ -33,14 +37,24 @@ export async function cadastrarEscola(dados: CadastroEscola) {
       'Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail.',
     );
   }
+  const slug = await gerarSlugLivre(dados.nomeEscola);
 
-  return escolasRepository.criarEscolaComDono({
-    nomeEscola: dados.nomeEscola,
-    slug: await gerarSlugLivre(dados.nomeEscola),
-    nomeDono: dados.nomeDono,
-    email,
-    senhaCriptografada: await hashPassword(dados.senha),
+  return emTransacao(async (tx) => {
+    const usuario = await usuariosService.criarLoginComSenha(
+      { nome: dados.nomeDono, email, senha: dados.senha },
+      tx,
+    );
+    const escola = await escolasRepository.criarEscola({ nome: dados.nomeEscola, slug, email }, tx);
+    await usuariosService.vincular(escola.id, usuario.id, 'DONO', tx);
+    await escolasRepository.criarRegras(escola.id, null, tx);
+    return { usuario, escola };
   });
+}
+
+/** Garante que o professor independente tem as próprias regras (multa, juros, reposição). */
+export async function garantirRegrasDoIndependente(escolaId: string, professorId: string, db?: Db) {
+  const regras = await escolasRepository.buscarRegrasDoIndependente(escolaId, professorId, db);
+  if (!regras) await escolasRepository.criarRegras(escolaId, professorId, db);
 }
 
 export function buscarEscola(escolaId: string) {
