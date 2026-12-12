@@ -1,7 +1,8 @@
 'use client';
 
-import { Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Anchor, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatarData } from '@/lib/format';
@@ -44,7 +45,16 @@ export function TabelaAlunos({ alunos }: { alunos: LinhaAluno[] }) {
               <Table.Tbody>
                 {filtrados.map((aluno) => (
                   <Table.Tr key={aluno.id}>
-                    <Table.Td fw={600}>{aluno.nome}</Table.Td>
+                    <Table.Td fw={600}>
+                      <Anchor
+                        component={Link}
+                        href={`/painel/alunos/${aluno.id}`}
+                        c="inherit"
+                        fw={600}
+                      >
+                        {aluno.nome}
+                      </Anchor>
+                    </Table.Td>
                     <Table.Td>{aluno.turma}</Table.Td>
                     <Table.Td>{aluno.vencimento ? formatarData(aluno.vencimento) : '—'}</Table.Td>
                     <Table.Td>
@@ -59,7 +69,9 @@ export function TabelaAlunos({ alunos }: { alunos: LinhaAluno[] }) {
           <Stack gap="xs" hiddenFrom="sm">
             {filtrados.map((aluno) => (
               <Paper key={aluno.id} withBorder p="sm">
-                <Text fw={700}>{aluno.nome}</Text>
+                <Anchor component={Link} href={`/painel/alunos/${aluno.id}`} c="inherit" fw={700}>
+                  {aluno.nome}
+                </Anchor>
                 <Text size="sm" c="dimmed">
                   {aluno.turma}
                   {aluno.vencimento && `, vence em ${formatarData(aluno.vencimento)}`}
