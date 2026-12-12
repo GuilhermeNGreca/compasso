@@ -1,0 +1,713 @@
+// Modelo de dados do Compasso.
+// Regras (CLAUDE.md seção 6): models em PascalCase singular, tabelas em snake_case plural,
+// dinheiro em centavos (Int), registros de negócio nunca são apagados (usam status).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum StatusEscola {
+  ATIVA
+  BLOQUEADA
+}
+
+enum Papel {
+  DONO
+  GESTOR
+  PROFESSOR
+  ALUNO
+  RESPONSAVEL
+}
+
+enum TipoProfessor {
+  CONTRATADO
+  INDEPENDENTE
+}
+
+enum StatusAluno {
+  ATIVO
+  INATIVO
+}
+
+enum Periodicidade {
+  MENSAL
+  TRIMESTRAL
+  SEMESTRAL
+  ANUAL
+}
+
+enum StatusMatricula {
+  ATIVA
+  TRANCADA
+  CANCELADA
+}
+
+enum TipoHistoricoMatricula {
+  CRIADA
+  TRANCADA
+  DESTRANCADA
+  TROCA_TURMA
+  CANCELADA
+  REATIVADA
+}
+
+enum StatusCobranca {
+  PENDENTE
+  PAGA
+  ATRASADA
+  CANCELADA
+}
+
+enum MetodoPagamento {
+  PIX
+  BOLETO
+  CARTAO
+  DINHEIRO
+}
+
+enum TipoDiaSemAula {
+  FERIADO
+  RECESSO
+  OUTRO
+}
+
+enum SituacaoPresenca {
+  PRESENTE
+  FALTA
+  REPOSICAO
+}
+
+enum StatusReposicao {
+  DISPONIVEL
+  AGENDADA
+  USADA
+  EXPIRADA
+}
+
+enum StatusLead {
+  NOVO
+  CONTATADO
+  AULA_EXPERIMENTAL
+  MATRICULADO
+  PERDIDO
+}
+
+// ──────────────────── Login (tabelas do Better Auth) ────────────────────
+
+model Usuario {
+  id                 String   @id @default(uuid())
+  nome               String
+  email              String   @unique
+  emailVerificado    Boolean  @default(false) @map("email_verificado")
+  imagem             String?
+  // Marcação do dono do SaaS: acesso a /admin
+  ehAdminPlataforma  Boolean  @default(false) @map("eh_admin_plataforma")
+  // Senha provisória criada pela escola: precisa trocar no primeiro acesso
+  precisaTrocarSenha Boolean  @default(false) @map("precisa_trocar_senha")
+  criadoEm           DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm       DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  sessoes          Sessao[]
+  contas           Conta[]
+  vinculos         Vinculo[]
+  professores      Professor[]
+  alunos           Aluno[]
+  responsaveis     Responsavel[]
+  historicosFeitos MatriculaHistorico[]
+  presencasFeitas  Presenca[]
+  avisos           Aviso[]
+
+  @@map("usuarios")
+}
+
+model Sessao {
+  id           String   @id @default(uuid())
+  usuarioId    String   @map("usuario_id")
+  token        String   @unique
+  expiraEm     DateTime @map("expira_em") @db.Timestamptz
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("sessoes")
+}
+
+model Conta {
+  id                    String    @id @default(uuid())
+  usuarioId             String    @map("usuario_id")
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz
+  scope                 String?
+  // Senha criptografada pelo Better Auth (nunca a senha pura)
+  password              String?
+  criadoEm              DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm          DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("contas")
+}
+
+model Verificacao {
+  id           String   @id @default(uuid())
+  identifier   String
+  value        String
+  expiraEm     DateTime @map("expira_em") @db.Timestamptz
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  @@index([identifier])
+  @@map("verificacoes")
+}
+
+// ─────────────────────────── Escola e acesso ───────────────────────────
+
+model Escola {
+  id                  String       @id @default(uuid())
+  nome                String
+  slug                String       @unique
+  telefone            String?
+  email               String?
+  cidade              String?
+  uf                  String?      @db.Char(2)
+  status              StatusEscola @default(ATIVA)
+  // Limite do plano no SaaS
+  limiteIndependentes Int          @default(3) @map("limite_independentes")
+  criadoEm            DateTime     @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm        DateTime     @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  vinculos            Vinculo[]
+  regras              Regras[]
+  professores         Professor[]
+  modalidades         Modalidade[]
+  niveis              Nivel[]
+  turmas              Turma[]
+  horarios            HorarioTurma[]
+  responsaveis        Responsavel[]
+  alunos              Aluno[]
+  planos              Plano[]
+  matriculas          Matricula[]
+  historicosMatricula MatriculaHistorico[]
+  cobrancas           Cobranca[]
+  despesas            Despesa[]
+  diasSemAula         DiaSemAula[]
+  presencas           Presenca[]
+  reposicoes          Reposicao[]
+  avisos              Aviso[]
+  leads               Lead[]
+  eventos             Evento[]
+  participantes       EventoParticipante[]
+
+  @@map("escolas")
+}
+
+// Papel de uma pessoa numa escola. Uma pessoa pode ter vários papéis.
+model Vinculo {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  usuarioId    String   @map("usuario_id")
+  papel        Papel
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola  Escola  @relation(fields: [escolaId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@unique([escolaId, usuarioId, papel])
+  @@index([escolaId])
+  @@index([usuarioId])
+  @@map("vinculos")
+}
+
+// Regras de cobrança e reposição. professorDonoId vazio = regras da escola;
+// preenchido = regras de um professor independente.
+model Regras {
+  id                    String   @id @default(uuid())
+  escolaId              String   @map("escola_id")
+  professorDonoId       String?  @map("professor_dono_id")
+  multaAtiva            Boolean  @default(false) @map("multa_ativa")
+  multaPercentual       Int      @default(0) @map("multa_percentual")
+  jurosAtivo            Boolean  @default(false) @map("juros_ativo")
+  jurosPercentualMes    Int      @default(0) @map("juros_percentual_mes")
+  reposicaoPrazoDias    Int      @default(30) @map("reposicao_prazo_dias")
+  reposicaoLimiteMes    Int      @default(2) @map("reposicao_limite_mes")
+  reposicaoEmDiaSemAula Boolean  @default(false) @map("reposicao_em_dia_sem_aula")
+  criadoEm              DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm          DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola     @relation(fields: [escolaId], references: [id])
+  professorDono Professor? @relation(fields: [professorDonoId], references: [id])
+
+  @@index([escolaId])
+  @@map("regras")
+}
+
+model Professor {
+  id                  String        @id @default(uuid())
+  escolaId            String        @map("escola_id")
+  usuarioId           String        @map("usuario_id")
+  nome                String
+  telefone            String?
+  tipo                TipoProfessor @default(CONTRATADO)
+  // Só para independentes: parte do professor (0–100). O resto fica com a escola.
+  percentualProfessor Int           @default(0) @map("percentual_professor")
+  ativo               Boolean       @default(true)
+  criadoEm            DateTime      @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm        DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola  Escola  @relation(fields: [escolaId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  // Turmas que dá aula
+  turmasLecionadas Turma[] @relation("TurmaProfessor")
+
+  // Registros financeiros em que ele é o dono do dinheiro (só independentes)
+  regras        Regras[]
+  turmasDono    Turma[]    @relation("TurmaProfessorDono")
+  planosDono    Plano[]
+  cobrancasDono Cobranca[]
+  despesasDono  Despesa[]
+  eventosDono   Evento[]
+
+  @@unique([escolaId, usuarioId])
+  @@index([escolaId])
+  @@map("professores")
+}
+
+// ───────────────────────────── Turmas ─────────────────────────────
+
+model Modalidade {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  nome         String
+  descricao    String?
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola Escola  @relation(fields: [escolaId], references: [id])
+  niveis Nivel[]
+  turmas Turma[]
+
+  @@index([escolaId])
+  @@map("modalidades")
+}
+
+model Nivel {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  modalidadeId String   @map("modalidade_id")
+  nome         String
+  ordem        Int      @default(0)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola     Escola     @relation(fields: [escolaId], references: [id])
+  modalidade Modalidade @relation(fields: [modalidadeId], references: [id])
+  turmas     Turma[]
+
+  @@index([escolaId])
+  @@map("niveis")
+}
+
+model Turma {
+  id              String   @id @default(uuid())
+  escolaId        String   @map("escola_id")
+  modalidadeId    String   @map("modalidade_id")
+  nivelId         String?  @map("nivel_id")
+  professorId     String?  @map("professor_id")
+  // Dono do dinheiro: vazio = escola; preenchido = professor independente
+  professorDonoId String?  @map("professor_dono_id")
+  nome            String
+  capacidade      Int
+  idadeMin        Int?     @map("idade_min")
+  idadeMax        Int?     @map("idade_max")
+  ativa           Boolean  @default(true)
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola     @relation(fields: [escolaId], references: [id])
+  modalidade    Modalidade @relation(fields: [modalidadeId], references: [id])
+  nivel         Nivel?     @relation(fields: [nivelId], references: [id])
+  professor     Professor? @relation("TurmaProfessor", fields: [professorId], references: [id])
+  professorDono Professor? @relation("TurmaProfessorDono", fields: [professorDonoId], references: [id])
+
+  horarios          HorarioTurma[]
+  matriculas        Matricula[]
+  presencas         Presenca[]
+  reposicoesDestino Reposicao[]
+  avisos            Aviso[]
+
+  @@index([escolaId])
+  @@map("turmas")
+}
+
+model HorarioTurma {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  turmaId      String   @map("turma_id")
+  // 0 = domingo ... 6 = sábado
+  diaSemana    Int      @map("dia_semana")
+  // Horário no formato "HH:mm", ex.: "18:30"
+  horaInicio   String   @map("hora_inicio")
+  horaFim      String   @map("hora_fim")
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola Escola @relation(fields: [escolaId], references: [id])
+  turma  Turma  @relation(fields: [turmaId], references: [id])
+
+  @@index([escolaId])
+  @@map("horarios_turma")
+}
+
+// ─────────────────────── Alunos e responsáveis ───────────────────────
+
+model Responsavel {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  usuarioId    String?  @map("usuario_id")
+  nome         String
+  cpf          String?
+  email        String?
+  telefone     String?
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola  Escola   @relation(fields: [escolaId], references: [id])
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+  alunos  Aluno[]
+
+  @@index([escolaId])
+  @@map("responsaveis")
+}
+
+model Aluno {
+  id               String      @id @default(uuid())
+  escolaId         String      @map("escola_id")
+  usuarioId        String?     @map("usuario_id")
+  responsavelId    String?     @map("responsavel_id")
+  nome             String
+  dataNascimento   DateTime?   @map("data_nascimento") @db.Date
+  email            String?
+  telefone         String?
+  observacoesSaude String?     @map("observacoes_saude")
+  status           StatusAluno @default(ATIVO)
+  criadoEm         DateTime    @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm     DateTime    @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola               @relation(fields: [escolaId], references: [id])
+  usuario       Usuario?             @relation(fields: [usuarioId], references: [id])
+  responsavel   Responsavel?         @relation(fields: [responsavelId], references: [id])
+  matriculas    Matricula[]
+  cobrancas     Cobranca[]
+  presencas     Presenca[]
+  reposicoes    Reposicao[]
+  participacoes EventoParticipante[]
+
+  @@index([escolaId])
+  @@map("alunos")
+}
+
+// ─────────────────────── Planos e matrículas ───────────────────────
+
+model Plano {
+  id              String        @id @default(uuid())
+  escolaId        String        @map("escola_id")
+  professorDonoId String?       @map("professor_dono_id")
+  nome            String
+  valorCentavos   Int           @map("valor_centavos")
+  periodicidade   Periodicidade @default(MENSAL)
+  ativo           Boolean       @default(true)
+  criadoEm        DateTime      @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola      @relation(fields: [escolaId], references: [id])
+  professorDono Professor?  @relation(fields: [professorDonoId], references: [id])
+  matriculas    Matricula[]
+
+  @@index([escolaId])
+  @@map("planos")
+}
+
+model Matricula {
+  id                  String          @id @default(uuid())
+  escolaId            String          @map("escola_id")
+  alunoId             String          @map("aluno_id")
+  turmaId             String          @map("turma_id")
+  planoId             String          @map("plano_id")
+  // Copiado do plano no momento da matrícula/reativação
+  valorCentavos       Int             @map("valor_centavos")
+  descontoCentavos    Int             @default(0) @map("desconto_centavos")
+  // Dia do mês (1 a 28)
+  diaVencimento       Int             @map("dia_vencimento")
+  status              StatusMatricula @default(ATIVA)
+  dataInicio          DateTime        @map("data_inicio") @db.Date
+  dataFim             DateTime?       @map("data_fim") @db.Date
+  motivoSaida         String?         @map("motivo_saida")
+  // Reativação: nova matrícula ligada à anterior
+  matriculaAnteriorId String?         @unique @map("matricula_anterior_id")
+  criadoEm            DateTime        @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm        DateTime        @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola            Escola               @relation(fields: [escolaId], references: [id])
+  aluno             Aluno                @relation(fields: [alunoId], references: [id])
+  turma             Turma                @relation(fields: [turmaId], references: [id])
+  plano             Plano                @relation(fields: [planoId], references: [id])
+  matriculaAnterior Matricula?           @relation("Reativacao", fields: [matriculaAnteriorId], references: [id])
+  reativadaEm       Matricula?           @relation("Reativacao")
+  historico         MatriculaHistorico[]
+  cobrancas         Cobranca[]
+
+  @@index([escolaId])
+  @@map("matriculas")
+}
+
+model MatriculaHistorico {
+  id           String                 @id @default(uuid())
+  escolaId     String                 @map("escola_id")
+  matriculaId  String                 @map("matricula_id")
+  tipo         TipoHistoricoMatricula
+  detalhes     String?
+  feitoPorId   String?                @map("feito_por_id")
+  criadoEm     DateTime               @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime               @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola    Escola    @relation(fields: [escolaId], references: [id])
+  matricula Matricula @relation(fields: [matriculaId], references: [id])
+  feitoPor  Usuario?  @relation(fields: [feitoPorId], references: [id])
+
+  @@index([escolaId])
+  @@map("matriculas_historico")
+}
+
+// ───────────────────────────── Financeiro ─────────────────────────────
+
+model Cobranca {
+  id                  String           @id @default(uuid())
+  escolaId            String           @map("escola_id")
+  alunoId             String           @map("aluno_id")
+  matriculaId         String?          @map("matricula_id")
+  eventoId            String?          @map("evento_id")
+  // Herdado da turma/evento: vazio = escola; preenchido = professor independente
+  professorDonoId     String?          @map("professor_dono_id")
+  // Cópia do percentual do professor no momento da cobrança (para o split)
+  percentualProfessor Int              @default(0) @map("percentual_professor")
+  descricao           String
+  valorCentavos       Int              @map("valor_centavos")
+  descontoCentavos    Int              @default(0) @map("desconto_centavos")
+  multaCentavos       Int              @default(0) @map("multa_centavos")
+  jurosCentavos       Int              @default(0) @map("juros_centavos")
+  valorPagoCentavos   Int?             @map("valor_pago_centavos")
+  vencimento          DateTime         @db.Date
+  status              StatusCobranca   @default(PENDENTE)
+  pagoEm              DateTime?        @map("pago_em") @db.Timestamptz
+  metodo              MetodoPagamento?
+  // Identificador da cobrança no provedor de pagamentos
+  idExterno           String?          @unique @map("id_externo")
+  linkPagamento       String?          @map("link_pagamento")
+  criadoEm            DateTime         @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm        DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola     @relation(fields: [escolaId], references: [id])
+  aluno         Aluno      @relation(fields: [alunoId], references: [id])
+  matricula     Matricula? @relation(fields: [matriculaId], references: [id])
+  evento        Evento?    @relation(fields: [eventoId], references: [id])
+  professorDono Professor? @relation(fields: [professorDonoId], references: [id])
+
+  @@index([escolaId])
+  @@index([escolaId, vencimento])
+  @@map("cobrancas")
+}
+
+model Despesa {
+  id              String   @id @default(uuid())
+  escolaId        String   @map("escola_id")
+  professorDonoId String?  @map("professor_dono_id")
+  eventoId        String?  @map("evento_id")
+  descricao       String
+  categoria       String
+  valorCentavos   Int      @map("valor_centavos")
+  data            DateTime @db.Date
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola     @relation(fields: [escolaId], references: [id])
+  professorDono Professor? @relation(fields: [professorDonoId], references: [id])
+  evento        Evento?    @relation(fields: [eventoId], references: [id])
+
+  @@index([escolaId])
+  @@map("despesas")
+}
+
+// ─────────────────── Calendário, presença e reposição ───────────────────
+
+model DiaSemAula {
+  id           String         @id @default(uuid())
+  escolaId     String         @map("escola_id")
+  data         DateTime       @db.Date
+  tipo         TipoDiaSemAula
+  descricao    String?
+  criadoEm     DateTime       @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime       @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola Escola @relation(fields: [escolaId], references: [id])
+
+  @@index([escolaId])
+  @@map("dias_sem_aula")
+}
+
+model Presenca {
+  id              String           @id @default(uuid())
+  escolaId        String           @map("escola_id")
+  turmaId         String           @map("turma_id")
+  alunoId         String           @map("aluno_id")
+  data            DateTime         @db.Date
+  situacao        SituacaoPresenca
+  registradoPorId String?          @map("registrado_por_id")
+  criadoEm        DateTime         @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola     @relation(fields: [escolaId], references: [id])
+  turma         Turma      @relation(fields: [turmaId], references: [id])
+  aluno         Aluno      @relation(fields: [alunoId], references: [id])
+  registradoPor Usuario?   @relation(fields: [registradoPorId], references: [id])
+  // Crédito de reposição gerado por esta falta
+  reposicao     Reposicao?
+
+  @@unique([turmaId, alunoId, data])
+  @@index([escolaId])
+  @@map("presencas")
+}
+
+model Reposicao {
+  id              String          @id @default(uuid())
+  escolaId        String          @map("escola_id")
+  alunoId         String          @map("aluno_id")
+  presencaFaltaId String          @unique @map("presenca_falta_id")
+  turmaDestinoId  String?         @map("turma_destino_id")
+  dataAgendada    DateTime?       @map("data_agendada") @db.Date
+  status          StatusReposicao @default(DISPONIVEL)
+  expiraEm        DateTime        @map("expira_em") @db.Date
+  criadoEm        DateTime        @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime        @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola   @relation(fields: [escolaId], references: [id])
+  aluno         Aluno    @relation(fields: [alunoId], references: [id])
+  presencaFalta Presenca @relation(fields: [presencaFaltaId], references: [id])
+  turmaDestino  Turma?   @relation(fields: [turmaDestinoId], references: [id])
+
+  @@index([escolaId])
+  @@map("reposicoes")
+}
+
+// ───────────────────── Avisos, leads e eventos ─────────────────────
+
+model Aviso {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  // Vazio = aviso para a escola toda
+  turmaId      String?  @map("turma_id")
+  autorId      String   @map("autor_id")
+  titulo       String
+  mensagem     String
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola Escola  @relation(fields: [escolaId], references: [id])
+  turma  Turma?  @relation(fields: [turmaId], references: [id])
+  autor  Usuario @relation(fields: [autorId], references: [id])
+
+  @@index([escolaId])
+  @@map("avisos")
+}
+
+model Lead {
+  id                   String     @id @default(uuid())
+  escolaId             String     @map("escola_id")
+  nome                 String
+  telefone             String?
+  email                String?
+  modalidadeInteresse  String?    @map("modalidade_interesse")
+  origem               String?
+  status               StatusLead @default(NOVO)
+  dataAulaExperimental DateTime?  @map("data_aula_experimental") @db.Timestamptz
+  observacoes          String?
+  criadoEm             DateTime   @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm         DateTime   @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola Escola @relation(fields: [escolaId], references: [id])
+
+  @@index([escolaId])
+  @@map("leads")
+}
+
+model Evento {
+  id              String   @id @default(uuid())
+  escolaId        String   @map("escola_id")
+  professorDonoId String?  @map("professor_dono_id")
+  nome            String
+  data            DateTime @db.Timestamptz
+  local           String?
+  descricao       String?
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola        Escola               @relation(fields: [escolaId], references: [id])
+  professorDono Professor?           @relation(fields: [professorDonoId], references: [id])
+  participantes EventoParticipante[]
+  cobrancas     Cobranca[]
+  despesas      Despesa[]
+
+  @@index([escolaId])
+  @@map("eventos")
+}
+
+model EventoParticipante {
+  id           String   @id @default(uuid())
+  escolaId     String   @map("escola_id")
+  eventoId     String   @map("evento_id")
+  alunoId      String   @map("aluno_id")
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  escola Escola @relation(fields: [escolaId], references: [id])
+  evento Evento @relation(fields: [eventoId], references: [id])
+  aluno  Aluno  @relation(fields: [alunoId], references: [id])
+
+  @@unique([eventoId, alunoId])
+  @@index([escolaId])
+  @@map("eventos_participantes")
+}
+
+// ───────────────────────────── Pagamentos ─────────────────────────────
+
+// Avisos de pagamento já recebidos: o idExterno único impede dar baixa duas vezes
+model WebhookRecebido {
+  id           String    @id @default(uuid())
+  provedor     String
+  idExterno    String    @unique @map("id_externo")
+  payload      Json
+  processadoEm DateTime? @map("processado_em") @db.Timestamptz
+  criadoEm     DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@map("webhooks_recebidos")
+}

@@ -7,7 +7,10 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'prisma/**/*.test.ts'],
+    include: ['src/**/*.test.ts'],
+    setupFiles: ['./src/test/carregar-env.ts'],
+    // Testes que usam o banco rodam um de cada vez
+    fileParallelism: false,
     passWithNoTests: true,
   },
 });
