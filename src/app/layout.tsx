@@ -17,7 +17,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'Compasso', template: '%s · Compasso' },
+  title: { default: 'Compasso', template: '%s | Compasso' },
   description: 'Gestão para escolas de dança: alunos, turmas, matrículas e mensalidades.',
 };
 

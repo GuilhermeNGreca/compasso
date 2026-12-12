@@ -1,0 +1,22 @@
+.topo {
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+}
+
+.nomeArea {
+  padding-left: var(--mantine-spacing-sm);
+  border-left: 1px solid var(--mantine-color-gray-3);
+}
+
+.item {
+  border-radius: var(--mantine-radius-md);
+  font-weight: 500;
+}
+
+.rodapeMenu {
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-gray-2);
+}
+
+.conteudo {
+  max-width: 1200px;
+}

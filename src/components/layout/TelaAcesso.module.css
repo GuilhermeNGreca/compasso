@@ -1,0 +1,21 @@
+.pagina {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+}
+
+.marca {
+  margin-bottom: var(--mantine-spacing-xl);
+}
+
+.cartao {
+  width: 100%;
+  max-width: 420px;
+}
+
+.rodape {
+  margin-top: var(--mantine-spacing-lg);
+  text-align: center;
+}

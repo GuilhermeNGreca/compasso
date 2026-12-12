@@ -1,0 +1,22 @@
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.icone {
+  display: inline-flex;
+}
+
+.valor {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}

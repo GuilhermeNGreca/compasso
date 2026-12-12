@@ -1,0 +1,22 @@
+.link {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Dois "tempos" de um compasso: um cheio e um vazado */
+.simbolo {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--mantine-color-violeta-6);
+  box-shadow:
+    10px 0 0 -3px var(--mantine-color-gray-0),
+    10px 0 0 -1px var(--mantine-color-violeta-6);
+  margin-right: 8px;
+}
+
+.nome {
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.04em;
+}
