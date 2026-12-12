@@ -1,0 +1,25 @@
+/* Reset mínimo — o Mantine já normaliza o resto */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--mantine-color-gray-0);
+  color: var(--mantine-color-black);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.02em;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
