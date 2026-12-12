@@ -1,6 +1,6 @@
 # Prompt inicial — Fundação do Compasso
 
-> Leia primeiro o `CLAUDE.md` na raiz desta pasta. As regras dele valem para tudo abaixo. Se algo aqui parecer conflitar com o `CLAUDE.md`, pare e pergunte.
+> Leia primeiro o `CLAUDE.md` na raiz desta pasta. As regras dele valem para tudo abaixo. Se algo aqui parecer conflitar com o `CLAUDE.md`, siga o `CLAUDE.md` e avise no resumo.
 
 ## Contexto
 
@@ -12,8 +12,8 @@ Ambiente já pronto: Node.js 26, pnpm 12, Git e PostgreSQL 18 (serviço local na
 
 ## Regras desta execução
 
-1. **Comece sem escrever código:** confirme a leitura do `CLAUDE.md`, confira as versões de Node, pnpm, Git e PostgreSQL, apresente o plano em tópicos curtos e **espere eu responder "pode seguir"**.
-2. Execute **uma etapa por vez**. Ao fim de cada uma: `pnpm lint`, `pnpm typecheck`, `pnpm test`, commit, resumo curto, e **espere minha confirmação**.
+1. Confira as versões de Node, pnpm, Git e PostgreSQL e comece direto pela Etapa 1.
+2. Execute **uma etapa por vez**. Ao fim de cada uma: `pnpm lint`, `pnpm typecheck`, `pnpm test`, commit, resumo curto, e **siga direto para a próxima etapa**. Só me pergunte quando precisar de um dado meu.
 3. Erros: explique e proponha a correção. Sem gambiarras.
 4. Nada fora da stack do `CLAUDE.md`. **Sem Tailwind. Sem Docker.**
 
@@ -21,7 +21,7 @@ Ambiente já pronto: Node.js 26, pnpm 12, Git e PostgreSQL 18 (serviço local na
 
 ## Etapa 1 — Projeto base
 
-1. Crie o projeto Next.js nesta pasta: TypeScript, App Router, `src/`, ESLint, alias `@/*`, **sem Tailwind**, com pnpm. Se o comando não aceitar pasta com arquivos, crie numa pasta temporária e mova, **avisando antes**.
+1. Crie o projeto Next.js nesta pasta: TypeScript, App Router, `src/`, ESLint, alias `@/*`, **sem Tailwind**, com pnpm. Se o comando não aceitar pasta com arquivos, crie numa pasta temporária e mova.
 2. Remova o conteúdo de exemplo do template.
 3. Configure:
    - `tsconfig.json` com `strict: true` e `noUncheckedIndexedAccess: true`;
@@ -77,7 +77,7 @@ Telas com dados fictícios e formulários **só visuais** (botões ainda não fu
 ## Etapa 4 — Prisma, modelo de dados e seed
 
 1. Configure o Prisma (`prisma/schema.prisma`, `src/lib/prisma.ts` com instância única) apontando para `DATABASE_URL`.
-2. Crie o schema seguindo a seção 6 do `CLAUDE.md`. **Antes de criar as migrações, me mostre o schema para revisão.**
+2. Crie o schema seguindo a seção 6 do `CLAUDE.md`. Explique o schema no resumo da etapa (não precisa esperar revisão).
 
 | Model | Campos principais |
 |---|---|
@@ -159,4 +159,4 @@ Cada item vira um prompt próprio, detalhado na hora:
 12. **Eventos e espetáculos.**
 13. **Asaas sandbox** no lugar do provedor fake.
 
-**Lembre-se: comece só confirmando a leitura do `CLAUDE.md`, conferindo as ferramentas e apresentando o plano. Não escreva código antes de eu dizer "pode seguir".**
+**Lembre-se: siga as etapas em sequência sem esperar confirmação. Só pare para perguntar quando precisar de um dado meu.**

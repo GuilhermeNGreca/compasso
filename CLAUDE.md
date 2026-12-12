@@ -1,6 +1,6 @@
 # CLAUDE.md — Compasso
 
-> Regras permanentes do projeto. Valem para **toda** tarefa. Se um pedido parecer conflitar com este arquivo, **pare e pergunte** antes de seguir.
+> Regras permanentes do projeto. Valem para **toda** tarefa. Se um pedido parecer conflitar com este arquivo, siga este arquivo e avise no resumo.
 
 ## 1. O que é o projeto
 
@@ -14,10 +14,10 @@
 
 ## 2. Como trabalhar
 
-1. Trabalhe **uma etapa por vez** e **espere a confirmação** do usuário antes da próxima.
+1. Trabalhe **uma etapa por vez**, mas **siga direto para a próxima** sem pedir confirmação. Só pergunte ao usuário quando precisar de um **dado dele** (senha, conta, nome real, preferência pessoal etc.).
 2. Ao fim de cada etapa: rode `pnpm lint`, `pnpm typecheck` e `pnpm test`, corrija tudo, faça um commit e mostre um resumo curto (o que fez, arquivos principais, como testar).
 3. Se um comando falhar, **não contorne com gambiarra**: explique o erro e proponha a correção.
-4. **Não instale nada fora da stack** (seção 3) sem perguntar.
+4. **Não instale nada fora da stack** (seção 3). Pacotes de apoio da própria stack (ex.: plugins de ESLint, adaptadores) podem ser instalados direto, citando no resumo.
 5. **Não crie funcionalidades que não foram pedidas.**
 6. Explique em **português simples**. O usuário está aprendendo: evite jargão sem explicação.
 7. Nunca coloque senhas, chaves ou tokens no código nem em commits. Use `.env.local` (fora do Git).
