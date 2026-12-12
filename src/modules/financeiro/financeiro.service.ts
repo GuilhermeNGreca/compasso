@@ -1,4 +1,4 @@
-import { dataDoBancoParaIso, hojeIso } from '@/lib/dayjs';
+import { dataDoBancoParaIso, hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
 import * as financeiroRepository from './financeiro.repository';
 import { situacaoDaCobranca, type SituacaoCobranca } from './situacao';
 
@@ -35,4 +35,17 @@ export async function listarMensalidadesDosAlunos(
       situacao: situacaoDaCobranca({ status: cobranca.status, vencimento }, hoje),
     };
   });
+}
+
+/** Quanto o aluno deve em cobranças vencidas e não pagas (aviso ao reativar matrícula). */
+export async function resumoDeDebitos(escolaId: string, alunoId: string) {
+  const vencidas = await financeiroRepository.listarCobrancasVencidasDoAluno(
+    escolaId,
+    alunoId,
+    isoParaDataDoBanco(hojeIso()),
+  );
+  return {
+    quantidade: vencidas.length,
+    totalCentavos: vencidas.reduce((total, c) => total + c.valorCentavos - c.descontoCentavos, 0),
+  };
 }

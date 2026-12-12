@@ -217,3 +217,13 @@ export async function reativarAluno(escolaId: string, alunoId: string) {
   const alterados = await alunosRepository.atualizarStatusAluno(escolaId, alunoId, 'ATIVO');
   if (alterados === 0) throw new ErroAluno('Aluno não encontrado.');
 }
+
+export function buscarAluno(escolaId: string, alunoId: string) {
+  return alunosRepository.buscarAluno(escolaId, alunoId);
+}
+
+/** Alunos ativos, para escolher em formulários (ex.: nova matrícula). */
+export async function listarAlunosAtivosParaEscolha(escolaId: string) {
+  const alunos = await alunosRepository.listarAlunos(escolaId);
+  return alunos.filter((a) => a.status === 'ATIVO').map((a) => ({ id: a.id, nome: a.nome }));
+}

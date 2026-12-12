@@ -16,3 +16,16 @@ export function listarCobrancasDosAlunos(escolaId: string, alunoIds: string[]) {
     include: { aluno: { select: { nome: true } } },
   });
 }
+
+/** Cobranças vencidas e não pagas de um aluno (antes da data informada). */
+export function listarCobrancasVencidasDoAluno(escolaId: string, alunoId: string, antesDe: Date) {
+  return prisma.cobranca.findMany({
+    where: {
+      escolaId,
+      alunoId,
+      status: { in: ['PENDENTE', 'ATRASADA'] },
+      vencimento: { lt: antesDe },
+    },
+    select: { valorCentavos: true, descontoCentavos: true },
+  });
+}

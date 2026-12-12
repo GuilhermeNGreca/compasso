@@ -104,7 +104,12 @@ async function matricular(dados: {
   });
 
   await prisma.matriculaHistorico.create({
-    data: { escolaId: dados.escolaId, matriculaId: matricula.id, tipo: 'CRIADA' },
+    data: {
+      escolaId: dados.escolaId,
+      matriculaId: matricula.id,
+      tipo: 'CRIADA',
+      criadoEm: new Date('2026-08-01T10:00:00-03:00'),
+    },
   });
   if (status === 'TRANCADA' || status === 'CANCELADA') {
     await prisma.matriculaHistorico.create({
@@ -113,6 +118,7 @@ async function matricular(dados: {
         matriculaId: matricula.id,
         tipo: status,
         detalhes: dados.motivoSaida,
+        criadoEm: new Date('2026-11-15T10:00:00-03:00'),
       },
     });
   }

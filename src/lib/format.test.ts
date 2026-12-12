@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatarCpf, formatarData, formatarMoeda, formatarTelefone } from './format';
+import {
+  centavosParaTexto,
+  formatarCpf,
+  formatarData,
+  formatarMoeda,
+  formatarTelefone,
+  lerReaisEmCentavos,
+} from './format';
 
 // O Intl usa um espaço especial (não separável) depois do "R$"
 const semEspacoEspecial = (texto: string) => texto.replace(/\s/g, ' ');
@@ -39,5 +46,27 @@ describe('formatarCpf', () => {
   it('formata CPF com pontos e traço', () => {
     expect(formatarCpf('12345678901')).toBe('123.456.789-01');
     expect(formatarCpf('123.456.789-01')).toBe('123.456.789-01');
+  });
+});
+
+describe('lerReaisEmCentavos', () => {
+  it('lê os jeitos comuns de digitar dinheiro', () => {
+    expect(lerReaisEmCentavos('160')).toBe(16000);
+    expect(lerReaisEmCentavos('160,5')).toBe(16050);
+    expect(lerReaisEmCentavos('160,50')).toBe(16050);
+    expect(lerReaisEmCentavos('1.234,56')).toBe(123456);
+    expect(lerReaisEmCentavos('R$ 1.234,56')).toBe(123456);
+    expect(lerReaisEmCentavos('0')).toBe(0);
+  });
+
+  it('recusa o que não é valor', () => {
+    expect(lerReaisEmCentavos('')).toBeNull();
+    expect(lerReaisEmCentavos('abc')).toBeNull();
+    expect(lerReaisEmCentavos('10,999')).toBeNull();
+    expect(lerReaisEmCentavos('-5')).toBeNull();
+  });
+
+  it('volta para texto', () => {
+    expect(centavosParaTexto(16050)).toBe('160,50');
   });
 });

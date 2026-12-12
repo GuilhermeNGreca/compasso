@@ -1,19 +1,14 @@
 import { Badge, Group, List, ListItem, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { TextoLink } from '@/components/ui/Links';
+import { BotaoLink, TextoLink } from '@/components/ui/Links';
 import { exigirPapel } from '@/lib/auth/sessao';
 import { formatarCpf, formatarData, formatarTelefone } from '@/lib/format';
 import { buscarAlunoDetalhado } from '@/modules/alunos/alunos.service';
+import { StatusMatricula } from '@/modules/matriculas/components/StatusMatricula';
 import { BotaoStatusAluno, FormularioDadosAluno } from '@/modules/alunos/components/DadosDoAluno';
 
 export const metadata: Metadata = { title: 'Aluno' };
-
-const STATUS_MATRICULA = {
-  ATIVA: { cor: 'green', texto: 'Ativa' },
-  TRANCADA: { cor: 'yellow', texto: 'Trancada' },
-  CANCELADA: { cor: 'gray', texto: 'Cancelada' },
-} as const;
 
 export default async function PaginaAluno(props: PageProps<'/painel/alunos/[id]'>) {
   const { escola } = await exigirPapel(['DONO', 'GESTOR']);
@@ -88,9 +83,18 @@ export default async function PaginaAluno(props: PageProps<'/painel/alunos/[id]'
           </Paper>
 
           <Paper withBorder p="md">
-            <Title order={4} mb="xs">
-              Matrículas
-            </Title>
+            <Group justify="space-between" mb="xs">
+              <Title order={4}>Matrículas</Title>
+              {aluno.status === 'ATIVO' && (
+                <BotaoLink
+                  href={`/painel/matriculas/nova?alunoId=${aluno.id}`}
+                  size="xs"
+                  variant="light"
+                >
+                  Matricular
+                </BotaoLink>
+              )}
+            </Group>
             {aluno.matriculas.length === 0 && (
               <Text c="dimmed" size="sm">
                 Nenhuma matrícula ainda.
@@ -98,16 +102,16 @@ export default async function PaginaAluno(props: PageProps<'/painel/alunos/[id]'
             )}
             <Stack gap="xs">
               {aluno.matriculas.map((matricula) => (
-                <Group key={matricula.id} justify="space-between">
+                <Group key={matricula.id} justify="space-between" wrap="nowrap">
                   <div>
-                    <Text fw={600}>{matricula.turma}</Text>
+                    <TextoLink href={`/painel/matriculas/${matricula.id}`} fw={600} c="inherit">
+                      {matricula.turma}
+                    </TextoLink>
                     <Text size="xs" c="dimmed">
                       Desde {formatarData(matricula.dataInicio)}
                     </Text>
                   </div>
-                  <Badge color={STATUS_MATRICULA[matricula.status].cor} variant="light" tt="none">
-                    {STATUS_MATRICULA[matricula.status].texto}
-                  </Badge>
+                  <StatusMatricula status={matricula.status} />
                 </Group>
               ))}
             </Stack>

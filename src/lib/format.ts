@@ -38,3 +38,19 @@ export function formatarCpf(cpf: string): string {
   if (d.length !== 11) return cpf;
   return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
+
+/**
+ * Lê um valor em reais digitado pela pessoa e devolve em centavos.
+ * Aceita "160", "160,5", "160,50", "1.234,56" e "R$ 160,00". Devolve null se não for um valor.
+ */
+export function lerReaisEmCentavos(texto: string): number | null {
+  const limpo = texto.replace(/R\$/i, '').replace(/\s/g, '');
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(limpo)) return null;
+  const [inteiros = '0', decimais = ''] = limpo.replace(/\./g, '').split(',');
+  return Number(inteiros) * 100 + Number(decimais.padEnd(2, '0'));
+}
+
+/** 16000 centavos → "160,00" (para preencher campos de valor) */
+export function centavosParaTexto(centavos: number): string {
+  return (centavos / 100).toFixed(2).replace('.', ',');
+}
