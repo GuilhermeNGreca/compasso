@@ -11,6 +11,10 @@ export function buscarProfessorDoUsuario(escolaId: string, usuarioId: string) {
   return professoresRepository.buscarProfessorDoUsuario(escolaId, usuarioId);
 }
 
+export function buscarProfessor(escolaId: string, professorId: string) {
+  return professoresRepository.buscarProfessor(escolaId, professorId);
+}
+
 export async function listarProfessores(escolaId: string) {
   const professores = await professoresRepository.listarProfessores(escolaId);
   return professores.map((p) => ({

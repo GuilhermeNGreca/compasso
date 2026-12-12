@@ -1,0 +1,30 @@
+/* Uma linha da grade: dia, início, fim e o botão de remover */
+.linhaHorario {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
+}
+
+/* No celular, o dia ocupa a linha inteira e as horas ficam embaixo */
+.dia {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .linhaHorario {
+    grid-template-columns: 1.4fr 1fr 1fr auto;
+  }
+
+  .dia {
+    grid-column: auto;
+  }
+}
+
+/* Separa as linhas no celular, onde cada horário ocupa duas faixas */
+@media (max-width: $mantine-breakpoint-sm) {
+  .linhaHorario + .linhaHorario {
+    padding-top: var(--mantine-spacing-xs);
+    border-top: 1px solid var(--mantine-color-gray-2);
+  }
+}

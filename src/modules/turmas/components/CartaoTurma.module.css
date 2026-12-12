@@ -1,0 +1,13 @@
+.cartao {
+  height: 100%;
+}
+
+.cartao[data-arquivada] {
+  background: var(--mantine-color-gray-0);
+  opacity: 0.75;
+}
+
+/* A barra de ocupação fica sempre no pé do cartão, alinhada entre cartões vizinhos */
+.ocupacao {
+  margin-top: auto;
+}
