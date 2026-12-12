@@ -13,11 +13,15 @@ import {
   Title,
 } from '@mantine/core';
 import type { Metadata } from 'next';
-import { escolasFicticias } from '@/lib/dados-ficticios';
+import { exigirAdmin } from '@/lib/auth/sessao';
+import { listarEscolas } from '@/modules/plataforma/plataforma.service';
 
 export const metadata: Metadata = { title: 'Escolas' };
 
-export default function PaginaAdmin() {
+export default async function PaginaAdmin() {
+  await exigirAdmin();
+  const escolas = await listarEscolas();
+
   return (
     <Stack gap="lg">
       <div>
@@ -35,7 +39,7 @@ export default function PaginaAdmin() {
               </TableTr>
             </TableThead>
             <TableTbody>
-              {escolasFicticias.map((escola) => (
+              {escolas.map((escola) => (
                 <TableTr key={escola.id}>
                   <TableTd fw={600}>{escola.nome}</TableTd>
                   <TableTd>

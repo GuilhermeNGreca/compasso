@@ -2,13 +2,15 @@ import { SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { IconAlertTriangle, IconCash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import { StatCard } from '@/components/ui/StatCard';
-import { indicadoresFicticios } from '@/lib/dados-ficticios';
+import { exigirPapel } from '@/lib/auth/sessao';
 import { formatarMoeda } from '@/lib/format';
+import { obterIndicadores } from '@/modules/dashboard/dashboard.service';
 
 export const metadata: Metadata = { title: 'Painel' };
 
-export default function PaginaPainel() {
-  const dados = indicadoresFicticios;
+export default async function PaginaPainel() {
+  const { escola } = await exigirPapel(['DONO', 'GESTOR']);
+  const dados = await obterIndicadores(escola.id);
 
   return (
     <Stack gap="lg">
@@ -21,6 +23,7 @@ export default function PaginaPainel() {
           titulo="Alunos ativos"
           valor={String(dados.alunosAtivos)}
           icone={<IconUsers size={20} />}
+          detalhe="Com matrícula ativa"
         />
         <StatCard
           titulo="Recebido no mês"
@@ -33,6 +36,7 @@ export default function PaginaPainel() {
           valor={formatarMoeda(dados.emAtrasoCentavos)}
           icone={<IconAlertTriangle size={20} />}
           cor="red"
+          detalhe="Mensalidades vencidas"
         />
         <StatCard
           titulo="Novos leads"

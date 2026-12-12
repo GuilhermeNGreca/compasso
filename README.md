@@ -1,6 +1,68 @@
 # Compasso
 
-Sistema para escolas de dança (em construção).
+Sistema (SaaS) para **escolas de dança**:
+
+- a escola organiza alunos, turmas, professores, matrículas e financeiro;
+- alunos e responsáveis acessam um portal para ver mensalidades, horários e avisos;
+- o dono do SaaS (admin da plataforma) acompanha as escolas cadastradas.
+
+> Projeto em construção. Esta é a **fundação**: estrutura, banco, login e as primeiras telas com dados reais.
+
+## O que já funciona
+
+- Cadastro de escola (`/cadastro`) e login (`/entrar` e `/portal/entrar`).
+- Uma pessoa com vários papéis escolhe a área (`/escolher-area`) e troca pelo botão **Trocar área**.
+- Bloqueio de login: sem vínculo ativo, escola bloqueada ou aluno/responsável sem matrícula ativa.
+- Troca obrigatória da senha provisória no primeiro acesso.
+- **Painel**: indicadores do mês e tabela de alunos com a situação da mensalidade.
+- **Portal**: mensalidades, horários e avisos (o responsável vê todos os filhos). O botão **Pagar** ainda está desabilitado.
+- **Área do professor**: menu muda para contratado ou independente.
+- **Admin**: lista de escolas com status e professores independentes usados/limite.
+
+## Pré-requisitos
+
+- [Node.js](https://nodejs.org) 22 ou mais novo (o projeto foi feito com o 26)
+- [pnpm](https://pnpm.io) 12
+- [PostgreSQL](https://www.postgresql.org) 18 rodando na sua máquina (porta 5432)
+
+## Como rodar do zero
+
+1. **Instale as dependências:**
+
+   ```bash
+   pnpm install
+   ```
+
+2. **Crie o arquivo de configuração local** copiando o exemplo:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   Abra o `.env.local` e preencha:
+   - `DATABASE_URL`: troque `SENHA` pela senha do usuário `postgres`;
+   - `BETTER_AUTH_SECRET`: um texto longo e aleatório (gere com `openssl rand -base64 32`);
+   - `PAGAMENTOS_WEBHOOK_TOKEN`: outro texto aleatório.
+
+   O `.env.local` **nunca** vai para o Git.
+
+3. **Crie o banco e as tabelas** (o banco `compasso` é criado automaticamente):
+
+   ```bash
+   pnpm db:migrate
+   ```
+
+4. **Preencha com dados de teste:**
+
+   ```bash
+   pnpm db:seed
+   ```
+
+5. **Rode o sistema** e abra http://localhost:3000:
+
+   ```bash
+   pnpm dev
+   ```
 
 ## Logins de teste
 
@@ -18,3 +80,57 @@ Depois de rodar `pnpm db:seed`, todos os usuários abaixo usam a senha **`compas
 | Lucas (aluno)                         | `lucas@exemplo.com`          | `/portal/entrar`             | Senha provisória: obriga a trocar |
 | Sofia (aluna com matrícula cancelada) | `sofia@exemplo.com`          | `/portal/entrar`             | Login bloqueado                   |
 | Otávio (dono do Studio Passo Livre)   | `otavio@passolivre.com.br`   | `/entrar`                    | Segunda escola (isolamento)       |
+
+O seed foi montado como se hoje fosse **12/12/2026**. Rodar `pnpm db:seed` de novo apaga os dados e cria tudo outra vez.
+
+## Estrutura de pastas
+
+```
+src/
+├── app/            → páginas e rotas (Next.js App Router)
+│   ├── (site)/     → página inicial e cadastro da escola
+│   ├── entrar/     → login da equipe
+│   ├── escolher-area/
+│   ├── trocar-senha/
+│   ├── painel/     → gestão da escola (dono e gestor)
+│   ├── professor/  → área do professor
+│   ├── portal/     → alunos e responsáveis
+│   ├── admin/      → admin da plataforma
+│   └── api/        → login (Better Auth), webhooks e tarefas agendadas
+├── modules/        → um módulo por assunto (alunos, turmas, financeiro...)
+│   └── <assunto>/
+│       ├── <assunto>.service.ts     → regras de negócio
+│       ├── <assunto>.repository.ts  → leitura e gravação no banco
+│       ├── <assunto>.schemas.ts     → validação de formulários (zod)
+│       └── components/
+├── components/     → componentes compartilhados (layouts e interface)
+├── lib/            → login, conexão com o banco, datas e formatação
+└── theme/          → tema do Mantine e CSS global
+prisma/
+├── schema.prisma   → modelo de dados
+├── migrations/     → histórico de mudanças no banco
+└── seed.ts         → dados de teste
+```
+
+O caminho de uma requisição é sempre:
+
+```
+Página / Server Action  →  Service  →  Repository  →  Prisma  →  PostgreSQL
+```
+
+As regras completas do projeto estão no [`CLAUDE.md`](CLAUDE.md).
+
+## Comandos
+
+| Comando            | O que faz                                                       |
+| ------------------ | --------------------------------------------------------------- |
+| `pnpm dev`         | Roda o sistema em http://localhost:3000                         |
+| `pnpm build`       | Gera a versão de produção                                       |
+| `pnpm lint`        | Confere qualidade e padrões do código                           |
+| `pnpm typecheck`   | Confere os tipos do TypeScript                                  |
+| `pnpm test`        | Roda os testes (Vitest). Alguns usam o banco: rode o seed antes |
+| `pnpm format`      | Formata o código (Prettier)                                     |
+| `pnpm db:migrate`  | Cria/aplica migrações do banco                                  |
+| `pnpm db:generate` | Gera o código do Prisma (depois de mudar o schema)              |
+| `pnpm db:seed`     | Apaga e preenche o banco com dados fictícios                    |
+| `pnpm db:studio`   | Abre o Prisma Studio para ver os dados no navegador             |

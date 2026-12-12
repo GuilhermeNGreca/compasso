@@ -4,11 +4,11 @@ import { Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import type { AlunoFicticio } from '@/lib/dados-ficticios';
 import { formatarData } from '@/lib/format';
+import type { LinhaAluno } from '../alunos.service';
 
 /** Lista de alunos com busca por nome: tabela no computador e cartões no celular. */
-export function TabelaAlunos({ alunos }: { alunos: AlunoFicticio[] }) {
+export function TabelaAlunos({ alunos }: { alunos: LinhaAluno[] }) {
   const [busca, setBusca] = useState('');
 
   const termo = busca.trim().toLowerCase();
@@ -46,9 +46,9 @@ export function TabelaAlunos({ alunos }: { alunos: AlunoFicticio[] }) {
                   <Table.Tr key={aluno.id}>
                     <Table.Td fw={600}>{aluno.nome}</Table.Td>
                     <Table.Td>{aluno.turma}</Table.Td>
-                    <Table.Td>{formatarData(aluno.vencimento)}</Table.Td>
+                    <Table.Td>{aluno.vencimento ? formatarData(aluno.vencimento) : '—'}</Table.Td>
                     <Table.Td>
-                      <StatusBadge status={aluno.status} />
+                      <StatusBadge situacao={aluno.situacao} />
                     </Table.Td>
                   </Table.Tr>
                 ))}
@@ -61,10 +61,11 @@ export function TabelaAlunos({ alunos }: { alunos: AlunoFicticio[] }) {
               <Paper key={aluno.id} withBorder p="sm">
                 <Text fw={700}>{aluno.nome}</Text>
                 <Text size="sm" c="dimmed">
-                  {aluno.turma}, vence em {formatarData(aluno.vencimento)}
+                  {aluno.turma}
+                  {aluno.vencimento && `, vence em ${formatarData(aluno.vencimento)}`}
                 </Text>
                 <Group mt={6}>
-                  <StatusBadge status={aluno.status} />
+                  <StatusBadge situacao={aluno.situacao} />
                 </Group>
               </Paper>
             ))}

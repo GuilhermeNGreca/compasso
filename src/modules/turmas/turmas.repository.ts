@@ -9,3 +9,10 @@ export function listarTurmas(escolaId: string) {
     orderBy: { nome: 'asc' },
   });
 }
+
+export function listarHorariosDasTurmas(escolaId: string, turmaIds: string[]) {
+  return prisma.horarioTurma.findMany({
+    where: { escolaId, turmaId: { in: turmaIds } },
+    include: { turma: { select: { nome: true } } },
+  });
+}
