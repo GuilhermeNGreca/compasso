@@ -40,3 +40,45 @@ export async function listarAulasDosAlunos(
     horaFim: horario.horaFim,
   }));
 }
+
+export class ErroTurmas extends Error {}
+
+export function listarModalidadesComNiveis(escolaId: string) {
+  return turmasRepository.listarModalidadesComNiveis(escolaId);
+}
+
+export function criarModalidade(
+  escolaId: string,
+  dados: { nome: string; descricao: string | null },
+) {
+  return turmasRepository.criarModalidade(escolaId, dados);
+}
+
+export async function atualizarModalidade(
+  escolaId: string,
+  modalidadeId: string,
+  dados: { nome: string; descricao: string | null },
+) {
+  const alteradas = await turmasRepository.atualizarModalidade(escolaId, modalidadeId, dados);
+  if (alteradas === 0) throw new ErroTurmas('Modalidade não encontrada.');
+}
+
+export async function criarNivel(
+  escolaId: string,
+  modalidadeId: string,
+  dados: { nome: string; ordem: number },
+) {
+  // A modalidade precisa ser desta escola
+  const modalidade = await turmasRepository.buscarModalidade(escolaId, modalidadeId);
+  if (!modalidade) throw new ErroTurmas('Modalidade não encontrada.');
+  await turmasRepository.criarNivel(escolaId, modalidadeId, dados);
+}
+
+export async function atualizarNivel(
+  escolaId: string,
+  nivelId: string,
+  dados: { nome: string; ordem: number },
+) {
+  const alterados = await turmasRepository.atualizarNivel(escolaId, nivelId, dados);
+  if (alterados === 0) throw new ErroTurmas('Nível não encontrado.');
+}

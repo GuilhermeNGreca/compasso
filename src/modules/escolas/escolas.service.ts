@@ -1,7 +1,7 @@
 import { hashPassword } from 'better-auth/crypto';
 import * as usuariosService from '@/modules/usuarios/usuarios.service';
 import * as escolasRepository from './escolas.repository';
-import type { CadastroEscola } from './escolas.schemas';
+import type { CadastroEscola, DadosEscola, DadosRegras } from './escolas.schemas';
 
 export class ErroCadastro extends Error {}
 
@@ -45,4 +45,21 @@ export async function cadastrarEscola(dados: CadastroEscola) {
 
 export function buscarEscola(escolaId: string) {
   return escolasRepository.buscarEscola(escolaId);
+}
+
+export function atualizarDadosEscola(escolaId: string, dados: DadosEscola) {
+  return escolasRepository.atualizarDadosEscola(escolaId, dados);
+}
+
+export function buscarRegrasDaEscola(escolaId: string) {
+  return escolasRepository.buscarRegrasDaEscola(escolaId);
+}
+
+/** Multa e juros desligados ficam com 0%, para não sobrar valor antigo escondido. */
+export function atualizarRegrasDaEscola(escolaId: string, dados: DadosRegras) {
+  return escolasRepository.atualizarRegrasDaEscola(escolaId, {
+    ...dados,
+    multaPercentual: dados.multaAtiva ? dados.multaPercentual : 0,
+    jurosPercentualMes: dados.jurosAtivo ? dados.jurosPercentualMes : 0,
+  });
 }

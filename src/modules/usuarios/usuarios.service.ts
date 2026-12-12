@@ -103,3 +103,7 @@ export async function emailJaCadastrado(email: string) {
 export async function marcarSenhaTrocada(usuarioId: string) {
   await usuariosRepository.marcarSenhaTrocada(usuarioId);
 }
+
+export async function buscarUsuarioPorEmail(email: string) {
+  return usuariosRepository.buscarUsuarioPorEmail(email.toLowerCase());
+}

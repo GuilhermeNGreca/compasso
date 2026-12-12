@@ -1,23 +1,10 @@
 'use client';
 
 import { Button, Group, NumberInput, Text } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
-import { useActionState, useEffect } from 'react';
-import {
-  alterarLimiteEscola,
-  alterarStatusEscola,
-  type EstadoAcaoAdmin,
-} from '../plataforma.actions';
-
-const estadoInicial: EstadoAcaoAdmin = { erro: null, sucesso: null };
-
-/** Mostra uma notificação quando a ação termina. */
-function useAvisoDoResultado(estado: EstadoAcaoAdmin) {
-  useEffect(() => {
-    if (estado.erro) notifications.show({ color: 'red', message: estado.erro });
-    if (estado.sucesso) notifications.show({ color: 'green', message: estado.sucesso });
-  }, [estado]);
-}
+import { useActionState } from 'react';
+import { useAvisoDoResultado } from '@/components/ui/useAvisoDoResultado';
+import { ESTADO_INICIAL } from '@/lib/acoes';
+import { alterarLimiteEscola, alterarStatusEscola } from '../plataforma.actions';
 
 type EscolaLinha = {
   id: string;
@@ -28,7 +15,7 @@ type EscolaLinha = {
 };
 
 export function BotaoStatusEscola({ escola }: { escola: EscolaLinha }) {
-  const [estado, acao, enviando] = useActionState(alterarStatusEscola, estadoInicial);
+  const [estado, acao, enviando] = useActionState(alterarStatusEscola, ESTADO_INICIAL);
   useAvisoDoResultado(estado);
 
   const bloquear = escola.status === 'ATIVA';
@@ -57,7 +44,7 @@ export function BotaoStatusEscola({ escola }: { escola: EscolaLinha }) {
 }
 
 export function FormularioLimite({ escola }: { escola: EscolaLinha }) {
-  const [estado, acao, enviando] = useActionState(alterarLimiteEscola, estadoInicial);
+  const [estado, acao, enviando] = useActionState(alterarLimiteEscola, ESTADO_INICIAL);
   useAvisoDoResultado(estado);
 
   return (

@@ -45,3 +45,36 @@ export function criarEscolaComDono(dados: {
     return { usuario, escola };
   });
 }
+
+export async function atualizarDadosEscola(
+  escolaId: string,
+  dados: {
+    nome: string;
+    telefone: string | null;
+    email: string | null;
+    cidade: string | null;
+    uf: string | null;
+  },
+) {
+  await prisma.escola.update({ where: { id: escolaId }, data: dados });
+}
+
+/** Regras da própria escola (professorDonoId vazio). */
+export function buscarRegrasDaEscola(escolaId: string) {
+  return prisma.regras.findFirst({ where: { escolaId, professorDonoId: null } });
+}
+
+export async function atualizarRegrasDaEscola(
+  escolaId: string,
+  dados: {
+    multaAtiva: boolean;
+    multaPercentual: number;
+    jurosAtivo: boolean;
+    jurosPercentualMes: number;
+    reposicaoPrazoDias: number;
+    reposicaoLimiteMes: number;
+    reposicaoEmDiaSemAula: boolean;
+  },
+) {
+  await prisma.regras.updateMany({ where: { escolaId, professorDonoId: null }, data: dados });
+}
