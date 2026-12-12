@@ -1,14 +1,14 @@
 'use client';
 
-import { AppShell, Burger, Button, Group, NavLink, ScrollArea, Text } from '@mantine/core';
+import { AppShell, Burger, Group, NavLink, ScrollArea, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconArrowsExchange } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType, ReactNode } from 'react';
 import { Marca } from '@/components/ui/Marca';
 import { BotaoSair } from '@/modules/usuarios/components/BotaoSair';
 import classes from './AreaShell.module.css';
+import { BotaoTrocarArea } from './BotaoTrocarArea';
 
 export type ItemMenu = {
   rotulo: string;
@@ -68,15 +68,7 @@ export function AreaShell({
             </Text>
           </Group>
           <Group gap={4} wrap="nowrap">
-            <Button
-              component={Link}
-              href="/escolher-area"
-              variant="default"
-              size="xs"
-              leftSection={<IconArrowsExchange size={16} />}
-            >
-              Trocar área
-            </Button>
+            <BotaoTrocarArea />
             <BotaoSair />
           </Group>
         </Group>

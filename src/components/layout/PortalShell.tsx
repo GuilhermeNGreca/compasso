@@ -1,17 +1,12 @@
 'use client';
 
-import { Button, Container, Text, UnstyledButton } from '@mantine/core';
-import {
-  IconArrowsExchange,
-  IconCalendarTime,
-  IconHome,
-  IconReceipt2,
-  IconSpeakerphone,
-} from '@tabler/icons-react';
+import { Container, Text, UnstyledButton } from '@mantine/core';
+import { IconCalendarTime, IconHome, IconReceipt2, IconSpeakerphone } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { BotaoSair } from '@/modules/usuarios/components/BotaoSair';
+import { BotaoTrocarArea } from './BotaoTrocarArea';
 import classes from './PortalShell.module.css';
 
 const itens = [
@@ -32,15 +27,7 @@ export function PortalShell({ nomeEscola, children }: { nomeEscola: string; chil
           {nomeEscola}
         </Text>
         <div className={classes.acoes}>
-          <Button
-            component={Link}
-            href="/escolher-area"
-            variant="subtle"
-            size="compact-sm"
-            leftSection={<IconArrowsExchange size={16} />}
-          >
-            Trocar área
-          </Button>
+          <BotaoTrocarArea variant="subtle" size="compact-sm" />
           <BotaoSair compacto />
         </div>
       </header>
