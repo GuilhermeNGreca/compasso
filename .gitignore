@@ -1,0 +1,14 @@
+﻿# Dependências
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Variáveis de ambiente (nunca versionar)
+.env
+.env*.local
+
+# Sistema
+.DS_Store
+Thumbs.db
