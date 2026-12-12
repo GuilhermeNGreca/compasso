@@ -1,5 +1,7 @@
 import { AdminShell } from '@/components/layout/AdminShell';
+import { exigirAdmin } from '@/lib/auth/sessao';
 
-export default function LayoutAdmin({ children }: LayoutProps<'/admin'>) {
+export default async function LayoutAdmin({ children }: LayoutProps<'/admin'>) {
+  await exigirAdmin();
   return <AdminShell>{children}</AdminShell>;
 }

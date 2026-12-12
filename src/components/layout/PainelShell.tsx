@@ -28,9 +28,11 @@ const itens: ItemMenu[] = [
   { rotulo: 'Configurações', href: '/painel/configuracoes', icone: IconSettings },
 ];
 
-export function PainelShell({ children }: { children: ReactNode }) {
+type PainelShellProps = { nomeEscola: string; children: ReactNode };
+
+export function PainelShell({ nomeEscola, children }: PainelShellProps) {
   return (
-    <AreaShell nomeArea="Gestão da escola" inicio="/painel" itens={itens}>
+    <AreaShell nomeArea="Gestão" nomeEscola={nomeEscola} inicio="/painel" itens={itens}>
       {children}
     </AreaShell>
   );

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType, ReactNode } from 'react';
 import { Marca } from '@/components/ui/Marca';
+import { BotaoSair } from '@/modules/usuarios/components/BotaoSair';
 import classes from './AreaShell.module.css';
 
 export type ItemMenu = {
@@ -17,6 +18,8 @@ export type ItemMenu = {
 
 type AreaShellProps = {
   nomeArea: string;
+  /** Nome da escola atual (o admin não tem) */
+  nomeEscola?: string;
   inicio: string;
   itens: ItemMenu[];
   rodapeMenu?: ReactNode;
@@ -27,7 +30,14 @@ type AreaShellProps = {
  * Estrutura base das áreas internas (painel, professor, admin):
  * topo de 56px e menu lateral de 220px, que vira gaveta no celular.
  */
-export function AreaShell({ nomeArea, inicio, itens, rodapeMenu, children }: AreaShellProps) {
+export function AreaShell({
+  nomeArea,
+  nomeEscola,
+  inicio,
+  itens,
+  rodapeMenu,
+  children,
+}: AreaShellProps) {
   const [aberto, { toggle, close }] = useDisclosure();
   const caminho = usePathname();
 
@@ -54,18 +64,21 @@ export function AreaShell({ nomeArea, inicio, itens, rodapeMenu, children }: Are
             />
             <Marca href={inicio} />
             <Text size="sm" c="dimmed" visibleFrom="xs" className={classes.nomeArea}>
-              {nomeArea}
+              {nomeEscola ? `${nomeArea}, ${nomeEscola}` : nomeArea}
             </Text>
           </Group>
-          <Button
-            component={Link}
-            href="/escolher-area"
-            variant="default"
-            size="xs"
-            leftSection={<IconArrowsExchange size={16} />}
-          >
-            Trocar área
-          </Button>
+          <Group gap={4} wrap="nowrap">
+            <Button
+              component={Link}
+              href="/escolher-area"
+              variant="default"
+              size="xs"
+              leftSection={<IconArrowsExchange size={16} />}
+            >
+              Trocar área
+            </Button>
+            <BotaoSair />
+          </Group>
         </Group>
       </AppShell.Header>
 

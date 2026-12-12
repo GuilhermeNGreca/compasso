@@ -3,6 +3,7 @@
 
 import { loadEnvConfig } from '@next/env';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { hashPassword } from 'better-auth/crypto';
 import {
   PrismaClient,
   type Papel,
@@ -37,10 +38,36 @@ async function limparBanco() {
   if (lista) await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${lista} CASCADE`);
 }
 
-async function criarUsuario(nome: string, email: string, extras: { admin?: boolean } = {}) {
-  return prisma.usuario.create({
-    data: { nome, email, emailVerificado: true, ehAdminPlataforma: extras.admin ?? false },
+// Senha de teste de todos os usuários do seed
+const SENHA_DE_TESTE = 'compasso123';
+let senhaCriptografada = '';
+
+async function criarUsuario(
+  nome: string,
+  email: string,
+  extras: { admin?: boolean; precisaTrocarSenha?: boolean } = {},
+) {
+  if (!senhaCriptografada) senhaCriptografada = await hashPassword(SENHA_DE_TESTE);
+
+  const usuario = await prisma.usuario.create({
+    data: {
+      nome,
+      email,
+      emailVerificado: true,
+      ehAdminPlataforma: extras.admin ?? false,
+      precisaTrocarSenha: extras.precisaTrocarSenha ?? false,
+    },
   });
+  // Conta de e-mail e senha no formato do Better Auth
+  await prisma.conta.create({
+    data: {
+      usuarioId: usuario.id,
+      accountId: usuario.id,
+      providerId: 'credential',
+      password: senhaCriptografada,
+    },
+  });
+  return usuario;
 }
 
 async function vincular(escolaId: string, usuarioId: string, papeis: Papel[]) {
@@ -358,7 +385,10 @@ async function criarEscolaGinga() {
   const [rPatricia, rRoberto, rFernanda, rMarcos, rClaudia, rAndre] = responsaveis;
 
   // Alunos adultos com login: Lucas (ativo) e Sofia (matrícula cancelada → bloqueada)
-  const lucasUsuario = await criarUsuario('Lucas Ferreira', 'lucas@exemplo.com');
+  // Lucas tem senha provisória: precisa trocar no primeiro acesso
+  const lucasUsuario = await criarUsuario('Lucas Ferreira', 'lucas@exemplo.com', {
+    precisaTrocarSenha: true,
+  });
   const sofiaUsuario = await criarUsuario('Sofia Nunes', 'sofia@exemplo.com');
   await vincular(escolaId, lucasUsuario.id, ['ALUNO']);
   await vincular(escolaId, sofiaUsuario.id, ['ALUNO']);

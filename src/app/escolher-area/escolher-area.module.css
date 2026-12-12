@@ -5,6 +5,12 @@
   padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
 }
 
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .conteudo {
   margin-top: 48px;
 }
@@ -13,6 +19,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  height: 100%;
   padding: var(--mantine-spacing-lg);
   background: var(--mantine-color-white);
   border: 1px solid var(--mantine-color-gray-3);
@@ -32,9 +40,4 @@
 .icone {
   color: var(--mantine-color-violeta-6);
   margin-bottom: var(--mantine-spacing-xs);
-}
-
-.cartao {
-  text-decoration: none;
-  color: inherit;
 }

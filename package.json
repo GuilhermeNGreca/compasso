@@ -25,6 +25,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tabler/icons-react": "^3.57.0",
+    "better-auth": "^1.7.30",
     "dayjs": "^1.11.23",
     "next": "16.5.1",
     "pg": "^8.23.1",

@@ -1,5 +1,7 @@
 import { PainelShell } from '@/components/layout/PainelShell';
+import { exigirPapel } from '@/lib/auth/sessao';
 
-export default function LayoutPainel({ children }: LayoutProps<'/painel'>) {
-  return <PainelShell>{children}</PainelShell>;
+export default async function LayoutPainel({ children }: LayoutProps<'/painel'>) {
+  const { escola } = await exigirPapel(['DONO', 'GESTOR']);
+  return <PainelShell nomeEscola={escola.nome}>{children}</PainelShell>;
 }

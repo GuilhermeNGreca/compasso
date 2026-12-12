@@ -11,6 +11,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { BotaoSair } from '@/modules/usuarios/components/BotaoSair';
 import classes from './PortalShell.module.css';
 
 const itens = [
@@ -30,15 +31,18 @@ export function PortalShell({ nomeEscola, children }: { nomeEscola: string; chil
         <Text fw={800} className={classes.nomeEscola} truncate>
           {nomeEscola}
         </Text>
-        <Button
-          component={Link}
-          href="/escolher-area"
-          variant="subtle"
-          size="compact-sm"
-          leftSection={<IconArrowsExchange size={16} />}
-        >
-          Trocar área
-        </Button>
+        <div className={classes.acoes}>
+          <Button
+            component={Link}
+            href="/escolher-area"
+            variant="subtle"
+            size="compact-sm"
+            leftSection={<IconArrowsExchange size={16} />}
+          >
+            Trocar área
+          </Button>
+          <BotaoSair compacto />
+        </div>
       </header>
 
       <Container size="sm" className={classes.conteudo}>
