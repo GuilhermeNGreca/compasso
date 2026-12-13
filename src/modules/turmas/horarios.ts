@@ -69,3 +69,22 @@ export function resumoDosHorarios(horarios: HorarioAula[]): string[] {
     return `${juntos}, ${faixa}`;
   });
 }
+
+/** Dia da semana de uma data "2026-12-12" (0 = domingo ... 6 = sábado). */
+export function diaDaSemana(data: string): number {
+  return new Date(`${data}T12:00:00Z`).getUTCDay();
+}
+
+/**
+ * As últimas datas em que a turma teve aula (de hoje para trás), para escolher a chamada.
+ * `diasSemana` são os dias de aula da turma.
+ */
+export function ultimasDatasDeAula(diasSemana: number[], hoje: string, quantidade: number) {
+  const datas: string[] = [];
+  const dia = new Date(`${hoje}T12:00:00Z`);
+  for (let i = 0; i < 7 * quantidade && datas.length < quantidade; i++) {
+    if (diasSemana.includes(dia.getUTCDay())) datas.push(dia.toISOString().slice(0, 10));
+    dia.setUTCDate(dia.getUTCDate() - 1);
+  }
+  return datas;
+}

@@ -69,3 +69,19 @@ export async function atualizarRegrasDaEscola(
 export function listarIdsDasEscolasAtivas() {
   return prisma.escola.findMany({ where: { status: 'ATIVA' }, select: { id: true } });
 }
+
+export async function atualizarRegrasDoIndependente(
+  escolaId: string,
+  professorDonoId: string,
+  dados: {
+    multaAtiva: boolean;
+    multaPercentual: number;
+    jurosAtivo: boolean;
+    jurosPercentualMes: number;
+    reposicaoPrazoDias: number;
+    reposicaoLimiteMes: number;
+    reposicaoEmDiaSemAula: boolean;
+  },
+) {
+  await prisma.regras.updateMany({ where: { escolaId, professorDonoId }, data: dados });
+}

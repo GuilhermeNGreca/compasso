@@ -448,3 +448,14 @@ export async function reativar(
     return matricula;
   });
 }
+
+/** Alunos com matrícula ativa na turma (para a lista da turma e a chamada). */
+export async function listarAlunosAtivosDaTurma(escolaId: string, turmaId: string) {
+  const matriculas = await matriculasRepository.listarMatriculasAtivasDaTurma(escolaId, turmaId);
+  return matriculas.map((m) => ({
+    id: m.aluno.id,
+    nome: m.aluno.nome,
+    dataNascimento: m.aluno.dataNascimento ? dataDoBancoParaIso(m.aluno.dataNascimento) : null,
+    observacoesSaude: m.aluno.observacoesSaude,
+  }));
+}

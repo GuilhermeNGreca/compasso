@@ -89,17 +89,28 @@ export function buscarCobranca(escolaId: string, cobrancaId: string) {
   });
 }
 
-export function listarCobrancasDoMes(escolaId: string, mes: string) {
+/** `professorDonoId` preenchido: só as cobranças das turmas daquele independente. */
+export function listarCobrancasDoMes(escolaId: string, mes: string, professorDonoId?: string) {
   return prisma.cobranca.findMany({
-    where: { escolaId, competencia: mes, status: { not: 'CANCELADA' } },
+    where: {
+      escolaId,
+      competencia: mes,
+      status: { not: 'CANCELADA' },
+      ...(professorDonoId ? { professorDonoId } : {}),
+    },
     orderBy: [{ vencimento: 'asc' }, { aluno: { nome: 'asc' } }],
     include: DADOS_DA_COBRANCA,
   });
 }
 
-export function listarCobrancasEmAtraso(escolaId: string, hoje: Date) {
+export function listarCobrancasEmAtraso(escolaId: string, hoje: Date, professorDonoId?: string) {
   return prisma.cobranca.findMany({
-    where: { escolaId, status: { in: ['PENDENTE', 'ATRASADA'] }, vencimento: { lt: hoje } },
+    where: {
+      escolaId,
+      status: { in: ['PENDENTE', 'ATRASADA'] },
+      vencimento: { lt: hoje },
+      ...(professorDonoId ? { professorDonoId } : {}),
+    },
     orderBy: [{ vencimento: 'asc' }, { aluno: { nome: 'asc' } }],
     include: DADOS_DA_COBRANCA,
   });
@@ -175,9 +186,18 @@ export async function registrarAviso(
 
 // ---------- Despesas ----------
 
-export function listarDespesasEntre(escolaId: string, inicio: Date, fim: Date) {
+export function listarDespesasEntre(
+  escolaId: string,
+  inicio: Date,
+  fim: Date,
+  professorDonoId?: string,
+) {
   return prisma.despesa.findMany({
-    where: { escolaId, data: { gte: inicio, lt: fim } },
+    where: {
+      escolaId,
+      data: { gte: inicio, lt: fim },
+      ...(professorDonoId ? { professorDonoId } : {}),
+    },
     orderBy: [{ data: 'desc' }, { criadoEm: 'desc' }],
     include: { professorDono: { select: { nome: true } } },
   });

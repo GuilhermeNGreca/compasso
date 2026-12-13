@@ -14,7 +14,7 @@ import {
 import { IconPlus } from '@tabler/icons-react';
 import { useActionState, useEffect, useRef } from 'react';
 import { useAvisoDoResultado } from '@/components/ui/useAvisoDoResultado';
-import { ESTADO_INICIAL } from '@/lib/acoes';
+import { ESTADO_INICIAL, type EstadoAcao } from '@/lib/acoes';
 import { centavosParaTexto } from '@/lib/format';
 import { salvarPlano } from '../matriculas.actions';
 
@@ -29,6 +29,7 @@ type Plano = {
   matriculasAtivas: number;
 };
 type Independente = { id: string; nome: string };
+type AcaoDoFormulario = (estado: EstadoAcao, dados: FormData) => Promise<EstadoAcao>;
 
 const PERIODICIDADES = [
   { value: 'MENSAL', label: 'Mensal' },
@@ -37,14 +38,20 @@ const PERIODICIDADES = [
   { value: 'ANUAL', label: 'Anual' },
 ];
 
+/**
+ * `independentes` vazio (null) = área do professor independente: os planos são todos dele,
+ * então não aparece a escolha do dono do dinheiro.
+ */
 function FormularioPlano({
   plano,
   independentes,
+  salvar,
 }: {
   plano?: Plano;
-  independentes: Independente[];
+  independentes: Independente[] | null;
+  salvar: AcaoDoFormulario;
 }) {
-  const [estado, acao, enviando] = useActionState(salvarPlano, ESTADO_INICIAL);
+  const [estado, acao, enviando] = useActionState(salvar, ESTADO_INICIAL);
   useAvisoDoResultado(estado);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -81,7 +88,7 @@ function FormularioPlano({
           data={PERIODICIDADES}
           w={130}
         />
-        {plano ? (
+        {independentes === null ? null : plano ? (
           <TextInput
             label="Dono do dinheiro"
             value={plano.donoDoDinheiro ?? 'Escola'}
@@ -128,9 +135,11 @@ function FormularioPlano({
 export function ListaPlanos({
   planos,
   independentes,
+  salvar = salvarPlano,
 }: {
   planos: Plano[];
-  independentes: Independente[];
+  independentes: Independente[] | null;
+  salvar?: AcaoDoFormulario;
 }) {
   return (
     <Stack gap="md">
@@ -139,14 +148,19 @@ export function ListaPlanos({
         aqui vale só para matrículas novas e reativações.
       </Text>
       <Paper withBorder p="md">
-        <FormularioPlano independentes={independentes} />
+        <FormularioPlano independentes={independentes} salvar={salvar} />
       </Paper>
       {planos.length === 0 && <Text c="dimmed">Nenhum plano ainda. Crie o primeiro acima.</Text>}
       {planos.length > 0 && (
         <Paper withBorder p="md">
           <Stack gap="lg">
             {planos.map((plano) => (
-              <FormularioPlano key={plano.id} plano={plano} independentes={independentes} />
+              <FormularioPlano
+                key={plano.id}
+                plano={plano}
+                independentes={independentes}
+                salvar={salvar}
+              />
             ))}
           </Stack>
         </Paper>

@@ -133,3 +133,16 @@ export async function registrarHistorico(
 ) {
   await db.matriculaHistorico.create({ data: dados });
 }
+
+/** Alunos com matrícula ativa na turma. */
+export function listarMatriculasAtivasDaTurma(escolaId: string, turmaId: string) {
+  return prisma.matricula.findMany({
+    where: { escolaId, turmaId, status: 'ATIVA' },
+    orderBy: { aluno: { nome: 'asc' } },
+    include: {
+      aluno: {
+        select: { id: true, nome: true, dataNascimento: true, observacoesSaude: true },
+      },
+    },
+  });
+}

@@ -98,3 +98,22 @@ export async function buscarRegrasDoDono(escolaId: string, professorDonoId: stri
   }
   return escolasRepository.buscarRegrasDaEscola(escolaId);
 }
+
+/** Regras próprias do independente (multa, juros e reposição das turmas dele). */
+export async function buscarRegrasDoIndependente(escolaId: string, professorId: string) {
+  await garantirRegrasDoIndependente(escolaId, professorId);
+  return escolasRepository.buscarRegrasDoIndependente(escolaId, professorId);
+}
+
+export async function atualizarRegrasDoIndependente(
+  escolaId: string,
+  professorId: string,
+  dados: DadosRegras,
+) {
+  await garantirRegrasDoIndependente(escolaId, professorId);
+  await escolasRepository.atualizarRegrasDoIndependente(escolaId, professorId, {
+    ...dados,
+    multaPercentual: dados.multaAtiva ? dados.multaPercentual : 0,
+    jurosPercentualMes: dados.jurosAtivo ? dados.jurosPercentualMes : 0,
+  });
+}

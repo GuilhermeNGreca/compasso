@@ -225,17 +225,22 @@ export async function buscarCobrancaDetalhada(escolaId: string, cobrancaId: stri
   };
 }
 
-export async function listarMensalidadesDoMes(escolaId: string, mes: string) {
-  const cobrancas = await financeiroRepository.listarCobrancasDoMes(escolaId, mes);
+export async function listarMensalidadesDoMes(
+  escolaId: string,
+  mes: string,
+  professorDonoId?: string,
+) {
+  const cobrancas = await financeiroRepository.listarCobrancasDoMes(escolaId, mes, professorDonoId);
   const hoje = hojeIso();
   return Promise.all(cobrancas.map((c) => paraLinha(c, hoje)));
 }
 
-export async function listarInadimplencia(escolaId: string) {
+export async function listarInadimplencia(escolaId: string, professorDonoId?: string) {
   const hoje = hojeIso();
   const cobrancas = await financeiroRepository.listarCobrancasEmAtraso(
     escolaId,
     isoParaDataDoBanco(hoje),
+    professorDonoId,
   );
   return Promise.all(cobrancas.map((c) => paraLinha(c, hoje)));
 }
@@ -438,12 +443,13 @@ export async function relatorioDoMes(escolaId: string, mes: string) {
 
 // ---------- Despesas ----------
 
-export async function listarDespesasDoMes(escolaId: string, mes: string) {
+export async function listarDespesasDoMes(escolaId: string, mes: string, professorDonoId?: string) {
   const limites = limitesDoMes(mes);
   const despesas = await financeiroRepository.listarDespesasEntre(
     escolaId,
     limites.inicioData,
     limites.fimData,
+    professorDonoId,
   );
   return despesas.map((d) => ({
     id: d.id,
@@ -468,4 +474,36 @@ export async function lancarDespesaDaEscola(
     valorCentavos: dados.valorCentavos,
     data: isoParaDataDoBanco(dados.data),
   });
+}
+
+/** Despesa do professor independente (só ele lança as dele). */
+export async function lancarDespesaDoIndependente(
+  escolaId: string,
+  professorId: string,
+  dados: { descricao: string; categoria: string; valorCentavos: number; data: string },
+) {
+  await financeiroRepository.criarDespesa({
+    escolaId,
+    professorDonoId: professorId,
+    descricao: dados.descricao,
+    categoria: dados.categoria,
+    valorCentavos: dados.valorCentavos,
+    data: isoParaDataDoBanco(dados.data),
+  });
+}
+
+/** O mês do independente: a parte dele do que entrou, o que ficou com a escola e as despesas dele. */
+export async function relatorioDoIndependente(escolaId: string, professorId: string, mes: string) {
+  const relatorio = await relatorioDoMes(escolaId, mes);
+  const meu = relatorio.independentes.find((i) => i.id === professorId);
+  const parteProfessor = meu?.professor ?? 0;
+  const despesas = meu?.despesas ?? 0;
+  return {
+    nomeDoMes: relatorio.nomeDoMes,
+    movimentado: meu?.movimentado ?? 0,
+    parteProfessor,
+    parteEscola: meu?.escola ?? 0,
+    despesas,
+    saldo: parteProfessor - despesas,
+  };
 }

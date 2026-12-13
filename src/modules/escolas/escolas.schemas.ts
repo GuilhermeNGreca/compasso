@@ -51,3 +51,16 @@ export const regrasSchema = z.object({
 });
 
 export type DadosRegras = z.infer<typeof regrasSchema>;
+
+/** Lê o formulário de regras (usado pela escola e pelo professor independente). */
+export function lerRegras(dados: FormData) {
+  return regrasSchema.safeParse({
+    multaAtiva: dados.get('multaAtiva'),
+    multaPercentual: dados.get('multaPercentual') || 0,
+    jurosAtivo: dados.get('jurosAtivo'),
+    jurosPercentualMes: dados.get('jurosPercentualMes') || 0,
+    reposicaoPrazoDias: dados.get('reposicaoPrazoDias'),
+    reposicaoLimiteMes: dados.get('reposicaoLimiteMes'),
+    reposicaoEmDiaSemAula: dados.get('reposicaoEmDiaSemAula'),
+  });
+}

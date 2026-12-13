@@ -3,7 +3,7 @@
 import { Button, Group, NumberInput, Paper, Stack, Switch, Text, Title } from '@mantine/core';
 import { useActionState, useState } from 'react';
 import { useAvisoDoResultado } from '@/components/ui/useAvisoDoResultado';
-import { ESTADO_INICIAL } from '@/lib/acoes';
+import { ESTADO_INICIAL, type EstadoAcao } from '@/lib/acoes';
 import { salvarRegras } from '../configuracoes.actions';
 
 type Regras = {
@@ -16,8 +16,17 @@ type Regras = {
   reposicaoEmDiaSemAula: boolean;
 };
 
-export function FormularioRegras({ regras }: { regras: Regras }) {
-  const [estado, acao, enviando] = useActionState(salvarRegras, ESTADO_INICIAL);
+/** Regras da escola ou, na área do professor, as regras próprias do independente. */
+export function FormularioRegras({
+  regras,
+  salvar = salvarRegras,
+  explicacaoMulta = 'Multa e juros são opcionais. Valem para a escola e para os professores contratados.',
+}: {
+  regras: Regras;
+  salvar?: (estado: EstadoAcao, dados: FormData) => Promise<EstadoAcao>;
+  explicacaoMulta?: string;
+}) {
+  const [estado, acao, enviando] = useActionState(salvar, ESTADO_INICIAL);
   useAvisoDoResultado(estado);
   const [multaAtiva, setMultaAtiva] = useState(regras.multaAtiva);
   const [jurosAtivo, setJurosAtivo] = useState(regras.jurosAtivo);
@@ -28,7 +37,7 @@ export function FormularioRegras({ regras }: { regras: Regras }) {
         <Paper withBorder p="md">
           <Title order={4}>Mensalidades em atraso</Title>
           <Text size="sm" c="dimmed" mb="md">
-            Multa e juros são opcionais. Valem para a escola e para os professores contratados.
+            {explicacaoMulta}
           </Text>
           <Stack gap="sm">
             <Group justify="space-between" wrap="nowrap">

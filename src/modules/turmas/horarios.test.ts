@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  diaDaSemana,
   diasAteAProximaAula,
   ordenarPelaProximaAula,
   problemaNosHorarios,
   resumoDosHorarios,
+  ultimasDatasDeAula,
 } from './horarios';
 
 // Sábado, 12/12/2026, 09:00
@@ -71,5 +73,25 @@ describe('resumoDosHorarios', () => {
         { diaSemana: 6, horaInicio: '10:00', horaFim: '11:30' },
       ]),
     ).toEqual(['Seg e Qua, 18:00 às 19:00', 'Sáb, 10:00 às 11:30']);
+  });
+});
+
+describe('datas de aula', () => {
+  it('sabe o dia da semana', () => {
+    expect(diaDaSemana('2026-12-12')).toBe(6); // sábado
+    expect(diaDaSemana('2026-12-14')).toBe(1); // segunda
+  });
+
+  it('lista as últimas aulas, incluindo hoje quando tem aula', () => {
+    // Segunda e quarta; hoje é quarta, 16/12/2026
+    expect(ultimasDatasDeAula([1, 3], '2026-12-16', 4)).toEqual([
+      '2026-12-16',
+      '2026-12-14',
+      '2026-12-09',
+      '2026-12-07',
+    ]);
+    // Hoje é sábado e a turma é de segunda: começa pela última segunda
+    expect(ultimasDatasDeAula([1], '2026-12-12', 2)).toEqual(['2026-12-07', '2026-11-30']);
+    expect(ultimasDatasDeAula([], '2026-12-12', 2)).toEqual([]);
   });
 });

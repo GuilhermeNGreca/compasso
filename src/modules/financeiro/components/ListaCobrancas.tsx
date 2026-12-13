@@ -22,8 +22,18 @@ const NOMES_METODO = {
   DINHEIRO: 'Dinheiro',
 } as const;
 
-function Recebimento({ linha }: { linha: LinhaCobranca }) {
+function Recebimento({ linha, comAcoes }: { linha: LinhaCobranca; comAcoes: boolean }) {
   const href = `/painel/financeiro/cobrancas/${linha.id}`;
+  // Só consulta (área do professor): mostra o pagamento, sem links para o painel
+  if (!comAcoes) {
+    return (
+      <Text size="xs" c="dimmed">
+        {linha.pagoEm
+          ? `${formatarData(linha.pagoEm)}${linha.metodo ? `, ${NOMES_METODO[linha.metodo]}` : ''}`
+          : 'Aguardando'}
+      </Text>
+    );
+  }
   if (linha.situacao === 'PAGA') {
     return (
       <TextoLink href={href} size="xs" c="dimmed">
@@ -66,13 +76,16 @@ function Descricao({ linha }: { linha: LinhaCobranca }) {
 /**
  * Cobranças em tabela no computador e em cartões no celular.
  * `comAtraso` troca a coluna "Situação" por "Atraso" (dias).
+ * `comAcoes` falso: só consulta, sem o botão "Receber" (área do professor).
  */
 export function ListaCobrancas({
   cobrancas,
   comAtraso = false,
+  comAcoes = true,
 }: {
   cobrancas: LinhaCobranca[];
   comAtraso?: boolean;
+  comAcoes?: boolean;
 }) {
   return (
     <>
@@ -110,7 +123,7 @@ export function ListaCobrancas({
                   )}
                 </TableTd>
                 <TableTd>
-                  <Recebimento linha={linha} />
+                  <Recebimento linha={linha} comAcoes={comAcoes} />
                 </TableTd>
               </TableTr>
             ))}
@@ -136,7 +149,7 @@ export function ListaCobrancas({
                 </Text>
                 <Valor linha={linha} />
               </div>
-              <Recebimento linha={linha} />
+              <Recebimento linha={linha} comAcoes={comAcoes} />
             </Group>
           </Paper>
         ))}

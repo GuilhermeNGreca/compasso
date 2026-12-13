@@ -241,3 +241,9 @@ export async function reativarTurma(escolaId: string, turmaId: string) {
   const alteradas = await turmasRepository.atualizarAtivaTurma(escolaId, turmaId, true);
   if (alteradas === 0) throw new ErroTurmas('Turma não encontrada.');
 }
+
+/** Turmas ativas em que o professor dá aula. */
+export async function listarTurmasDoProfessor(escolaId: string, professorId: string) {
+  const turmas = await listarTurmasDaEscola(escolaId);
+  return turmas.filter((t) => t.ativa && t.professorId === professorId);
+}

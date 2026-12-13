@@ -4,7 +4,7 @@ import { Button, Group, NativeSelect, Paper, TextInput } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { useActionState, useEffect, useRef } from 'react';
 import { useAvisoDoResultado } from '@/components/ui/useAvisoDoResultado';
-import { ESTADO_INICIAL } from '@/lib/acoes';
+import { ESTADO_INICIAL, type EstadoAcao } from '@/lib/acoes';
 import { lancarDespesa } from '../financeiro.actions';
 
 const CATEGORIAS = [
@@ -18,8 +18,15 @@ const CATEGORIAS = [
   'Outros',
 ];
 
-export function FormularioDespesa({ hoje }: { hoje: string }) {
-  const [estado, acao, enviando] = useActionState(lancarDespesa, ESTADO_INICIAL);
+/** Lança uma despesa da escola ou, na área do professor, do independente. */
+export function FormularioDespesa({
+  hoje,
+  lancar = lancarDespesa,
+}: {
+  hoje: string;
+  lancar?: (estado: EstadoAcao, dados: FormData) => Promise<EstadoAcao>;
+}) {
+  const [estado, acao, enviando] = useActionState(lancar, ESTADO_INICIAL);
   useAvisoDoResultado(estado);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
