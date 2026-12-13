@@ -29,10 +29,20 @@ export type MensalidadePortal = {
   aluno: string;
   vencimento: string;
   valorCentavos: number;
+  /** Em aberto: quanto custa pagar hoje (com multa e juros, se houver). Paga: null */
+  devidoCentavos: number | null;
   situacao: SituacaoCobranca;
+  pagamento: { pagoEm: string; metodo: string | null; valorPagoCentavos: number } | null;
 };
 
-/** Mensalidades dos alunos ligados à pessoa (portal). */
+const NOMES_METODO = {
+  PIX: 'Pix',
+  BOLETO: 'Boleto',
+  CARTAO: 'Cartão',
+  DINHEIRO: 'Dinheiro',
+} as const;
+
+/** Mensalidades dos alunos ligados à pessoa (portal), da mais nova para a mais antiga. */
 export async function listarMensalidadesDosAlunos(
   escolaId: string,
   alunoIds: string[],
@@ -40,17 +50,45 @@ export async function listarMensalidadesDosAlunos(
   if (alunoIds.length === 0) return [];
   const cobrancas = await financeiroRepository.listarCobrancasDosAlunos(escolaId, alunoIds);
   const hoje = hojeIso();
-  return cobrancas.map((c) => {
-    const vencimento = dataDoBancoParaIso(c.vencimento);
-    return {
-      id: c.id,
-      descricao: c.descricao,
-      aluno: c.aluno.nome,
-      vencimento,
-      valorCentavos: c.valorCentavos - c.descontoCentavos,
-      situacao: situacaoDaCobranca({ status: c.status, vencimento }, hoje),
-    };
-  });
+  return Promise.all(
+    cobrancas.map(async (c) => {
+      const vencimento = dataDoBancoParaIso(c.vencimento);
+      const paga = c.status === 'PAGA';
+      return {
+        id: c.id,
+        descricao: c.descricao,
+        aluno: c.aluno.nome,
+        vencimento,
+        valorCentavos: c.valorCentavos - c.descontoCentavos,
+        devidoCentavos: paga ? null : (await calcularDevido(c, hoje)).total,
+        situacao: situacaoDaCobranca({ status: c.status, vencimento }, hoje),
+        pagamento:
+          paga && c.pagoEm
+            ? {
+                pagoEm: c.pagoEm.toISOString(),
+                metodo: c.metodo ? NOMES_METODO[c.metodo] : null,
+                valorPagoCentavos: c.valorPagoCentavos ?? 0,
+              }
+            : null,
+      };
+    }),
+  );
+}
+
+/**
+ * Link de pagamento pedido pelo portal. Só para mensalidades dos alunos ligados
+ * à pessoa logada (ela mesma ou os filhos): `alunoIds` vem da sessão, nunca do formulário.
+ */
+export async function obterLinkDePagamentoDoPortal(
+  escolaId: string,
+  alunoIds: string[],
+  cobrancaId: string,
+) {
+  const cobranca = await financeiroRepository.buscarCobranca(escolaId, cobrancaId);
+  if (!cobranca || !alunoIds.includes(cobranca.alunoId)) {
+    throw new ErroFinanceiro('Mensalidade não encontrada.');
+  }
+  return obterLinkDePagamento(escolaId, cobrancaId);
 }
 
 /** Quanto o aluno deve em cobranças vencidas e não pagas (aviso ao reativar matrícula). */

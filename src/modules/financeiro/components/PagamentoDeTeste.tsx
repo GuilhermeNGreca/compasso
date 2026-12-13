@@ -1,7 +1,8 @@
 'use client';
 
-import { Alert, Button, SegmentedControl, Stack, Text } from '@mantine/core';
+import { Alert, Anchor, Button, SegmentedControl, Stack, Text } from '@mantine/core';
 import { IconCircleCheck } from '@tabler/icons-react';
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { ESTADO_INICIAL } from '@/lib/acoes';
 import { formatarMoeda } from '@/lib/format';
@@ -24,7 +25,10 @@ export function PagamentoDeTeste({
   if (paga || estado.sucesso) {
     return (
       <Alert color="green" variant="light" icon={<IconCircleCheck size={18} />}>
-        Pagamento confirmado. Você já pode fechar esta página.
+        Pagamento confirmado.{' '}
+        <Anchor component={Link} href="/portal/mensalidades" fw={700}>
+          Voltar para o portal
+        </Anchor>
       </Alert>
     );
   }

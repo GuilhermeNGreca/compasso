@@ -20,7 +20,7 @@ export default async function PaginaPortal() {
   ]);
 
   // Em aberto: da mais antiga para a mais nova
-  const emAberto = mensalidades.filter((m) => m.situacao !== 'PAGA').reverse();
+  const emAberto = mensalidades.filter((m) => m.pagamento === null).reverse();
   const proximaAula = aulas[0];
   const primeiroNome = usuario.name.split(' ')[0];
 

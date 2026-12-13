@@ -21,7 +21,7 @@ Sistema (SaaS) para **escolas de dança**:
   - **matrículas e planos** (matricular, trancar, destrancar, trocar de turma, cancelar, reativar com avisos);
   - **financeiro**: mensalidades do mês, atrasos com multa e juros, baixa manual, link de pagamento, receita separada (escola × independentes × total) e despesas;
   - **configurações** (dados da escola, modalidades e níveis, planos, regras, professores).
-- **Portal**: mensalidades, horários e avisos (o responsável vê todos os filhos). O botão **Pagar** ainda está desabilitado.
+- **Portal**: mensalidades com o botão **Pagar** (valor do dia, com multa e juros), histórico de pagamentos, horários e avisos (o responsável vê todos os filhos).
 - **Área do professor**: menu muda para contratado ou independente.
 - **Admin**: lista de escolas com status e professores independentes usados/limite.
 

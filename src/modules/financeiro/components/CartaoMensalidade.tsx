@@ -1,10 +1,12 @@
-import { Button, Group, Paper, Text, Tooltip } from '@mantine/core';
+import { Group, Paper, Text } from '@mantine/core';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatarData, formatarMoeda } from '@/lib/format';
 import type { MensalidadePortal } from '../financeiro.service';
+import { BotaoPagar } from './BotaoPagar';
 
 export function CartaoMensalidade({ mensalidade }: { mensalidade: MensalidadePortal }) {
-  const emAberto = mensalidade.situacao !== 'PAGA';
+  const devido = mensalidade.devidoCentavos;
+  const comEncargos = devido !== null && devido > mensalidade.valorCentavos;
 
   return (
     <Paper withBorder p="md">
@@ -17,20 +19,18 @@ export function CartaoMensalidade({ mensalidade }: { mensalidade: MensalidadePor
         </div>
         <StatusBadge situacao={mensalidade.situacao} />
       </Group>
-      <Group justify="space-between" align="center" mt="sm">
-        <Text fw={800} size="xl">
-          {formatarMoeda(mensalidade.valorCentavos)}
-        </Text>
-        {emAberto && (
-          <Tooltip label="O pagamento pelo portal chega em breve">
-            {/* O span deixa a dica aparecer mesmo com o botão desabilitado */}
-            <span>
-              <Button size="sm" disabled>
-                Pagar (em breve)
-              </Button>
-            </span>
-          </Tooltip>
-        )}
+      <Group justify="space-between" align="center" mt="sm" wrap="nowrap">
+        <div>
+          <Text fw={800} size="xl">
+            {formatarMoeda(devido ?? mensalidade.valorCentavos)}
+          </Text>
+          {comEncargos && (
+            <Text size="xs" c="dimmed">
+              {formatarMoeda(mensalidade.valorCentavos)} + multa e juros por atraso
+            </Text>
+          )}
+        </div>
+        {devido !== null && <BotaoPagar cobrancaId={mensalidade.id} valorCentavos={devido} />}
       </Group>
     </Paper>
   );
