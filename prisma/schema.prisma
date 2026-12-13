@@ -693,15 +693,20 @@ model Lead {
 }
 
 model Evento {
-  id              String   @id @default(uuid())
-  escolaId        String   @map("escola_id")
-  professorDonoId String?  @map("professor_dono_id")
+  id              String    @id @default(uuid())
+  escolaId        String    @map("escola_id")
+  professorDonoId String?   @map("professor_dono_id")
   nome            String
-  data            DateTime @db.Timestamptz
+  data            DateTime  @db.Timestamptz
   local           String?
   descricao       String?
-  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
-  atualizadoEm    DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+  // Valor por participante (0 = gratuito) e vencimento dessa cobrança
+  valorCentavos   Int       @default(0) @map("valor_centavos")
+  vencimento      DateTime? @db.Date
+  // Evento cancelado (nunca apagamos o registro)
+  canceladoEm     DateTime? @map("cancelado_em") @db.Timestamptz
+  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz
 
   escola        Escola               @relation(fields: [escolaId], references: [id])
   professorDono Professor?           @relation(fields: [professorDonoId], references: [id])
@@ -714,12 +719,14 @@ model Evento {
 }
 
 model EventoParticipante {
-  id           String   @id @default(uuid())
-  escolaId     String   @map("escola_id")
-  eventoId     String   @map("evento_id")
-  alunoId      String   @map("aluno_id")
-  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
-  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+  id           String    @id @default(uuid())
+  escolaId     String    @map("escola_id")
+  eventoId     String    @map("evento_id")
+  alunoId      String    @map("aluno_id")
+  // Tirado do evento (o registro fica)
+  removidoEm   DateTime? @map("removido_em") @db.Timestamptz
+  criadoEm     DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz
 
   escola Escola @relation(fields: [escolaId], references: [id])
   evento Evento @relation(fields: [eventoId], references: [id])

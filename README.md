@@ -22,10 +22,11 @@ Sistema (SaaS) para **escolas de dança**:
   - **turmas e horários** (dono do dinheiro, capacidade, professor, arquivar);
   - **matrículas e planos** (matricular, trancar, destrancar, trocar de turma, cancelar, reativar com avisos);
   - **financeiro**: mensalidades do mês, atrasos com multa e juros, baixa manual, link de pagamento, receita separada (escola × independentes × total) e despesas;
+  - **eventos** (espetáculos, workshops): participantes um a um ou a turma inteira; evento pago gera a cobrança de cada aluno no portal (com a divisão do professor independente, se for dele), despesas do evento, saldo e cancelamento;
   - **presença e reposições**: chamada de qualquer turma, créditos de reposição (falta gera crédito com validade e limite por mês), agendamento em turma da mesma modalidade e nível com vaga, e **dias sem aula** (feriados e recessos) no calendário;
   - **configurações** (dados da escola, modalidades e níveis, planos, regras, professores).
 - **Portal**: mensalidades com o botão **Pagar** (valor do dia, com multa e juros), histórico de pagamentos, horários e avisos (o responsável vê todos os filhos).
-- **Área do professor**: suas turmas (alunos, idade e observações de saúde) e **chamada** das últimas aulas. O **independente** vê também o próprio financeiro (sua parte, parte da escola, saldo), lança despesas, cria planos e define multa e juros das turmas dele.
+- **Área do professor**: suas turmas (alunos, idade e observações de saúde) e **chamada** das últimas aulas. O **independente** vê também o próprio financeiro (sua parte, parte da escola, saldo), lança despesas, cria planos e **eventos** com alunos das turmas dele, e define multa e juros das turmas dele.
 - **Admin**: lista de escolas com status e professores independentes usados/limite.
 
 ## Pré-requisitos

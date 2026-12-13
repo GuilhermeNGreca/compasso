@@ -1,8 +1,9 @@
 import { Prisma, type MetodoPagamento } from '@/generated/prisma/client';
 import { dataDoBancoParaIso, dayjs, FUSO_HORARIO, hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
 import { obterProvedor } from '@/lib/pagamentos';
-import { emTransacao } from '@/lib/transacao';
+import { emTransacao, type Db } from '@/lib/transacao';
 import * as escolasService from '@/modules/escolas/escolas.service';
+import { buscarProfessor } from '@/modules/professores/professores.service';
 import {
   calcularEncargos,
   cobraNoMes,
@@ -506,4 +507,116 @@ export async function relatorioDoIndependente(escolaId: string, professorId: str
     despesas,
     saldo: parteProfessor - despesas,
   };
+}
+
+// ─── Eventos ───
+
+/**
+ * Cobrança da participação num evento pago. Herda o dono do dinheiro do evento;
+ * se for de um independente, guarda o percentual dele (para o split).
+ */
+export async function cobrarParticipacaoNoEvento(
+  escolaId: string,
+  dados: {
+    eventoId: string;
+    alunoId: string;
+    professorDonoId: string | null;
+    nomeDoEvento: string;
+    valorCentavos: number;
+    vencimento: string;
+  },
+  db?: Db,
+) {
+  const professor = dados.professorDonoId
+    ? await buscarProfessor(escolaId, dados.professorDonoId)
+    : null;
+  await financeiroRepository.criarCobrancaDeEvento(
+    {
+      escolaId,
+      alunoId: dados.alunoId,
+      eventoId: dados.eventoId,
+      professorDonoId: dados.professorDonoId,
+      percentualProfessor: professor?.percentualProfessor ?? 0,
+      descricao: dados.nomeDoEvento,
+      valorCentavos: dados.valorCentavos,
+      vencimento: isoParaDataDoBanco(dados.vencimento),
+    },
+    db,
+  );
+}
+
+export function cancelarCobrancasDoEvento(
+  escolaId: string,
+  eventoId: string,
+  alunoId: string | null,
+  db?: Db,
+) {
+  return financeiroRepository.cancelarCobrancasAbertasDoEvento(escolaId, eventoId, alunoId, db);
+}
+
+/** Alguém (ou o aluno indicado) já pagou este evento? */
+export async function eventoTemPagamento(
+  escolaId: string,
+  eventoId: string,
+  alunoId: string | null,
+) {
+  return (await financeiroRepository.contarPagasDoEvento(escolaId, eventoId, alunoId)) > 0;
+}
+
+/** Dinheiro do evento: arrecadado, a receber, despesas, saldo e a situação de cada aluno. */
+export async function resumoDoEvento(escolaId: string, eventoId: string) {
+  const hoje = hojeIso();
+  const [cobrancas, despesas] = await Promise.all([
+    financeiroRepository.listarCobrancasDoEvento(escolaId, eventoId),
+    financeiroRepository.listarDespesasDoEvento(escolaId, eventoId),
+  ]);
+  let arrecadado = 0;
+  let aReceber = 0;
+  let parteProfessor = 0;
+  const porAluno = new Map<string, SituacaoCobranca>();
+  for (const c of cobrancas) {
+    const vencimento = dataDoBancoParaIso(c.vencimento);
+    porAluno.set(c.alunoId, situacaoDaCobranca({ status: c.status, vencimento }, hoje));
+    if (c.status === 'PAGA') {
+      const pago = c.valorPagoCentavos ?? 0;
+      arrecadado += pago;
+      parteProfessor += dividirValor(pago, c.percentualProfessor).professorCentavos;
+    } else {
+      aReceber += c.valorCentavos - c.descontoCentavos;
+    }
+  }
+  const totalDespesas = despesas.reduce((t, d) => t + d.valorCentavos, 0);
+  return {
+    arrecadado,
+    aReceber,
+    parteProfessor,
+    parteEscola: arrecadado - parteProfessor,
+    despesas: despesas.map((d) => ({
+      id: d.id,
+      descricao: d.descricao,
+      categoria: d.categoria,
+      valorCentavos: d.valorCentavos,
+      data: dataDoBancoParaIso(d.data),
+    })),
+    totalDespesas,
+    saldo: arrecadado - totalDespesas,
+    porAluno,
+  };
+}
+
+/** Despesa ligada a um evento (o dono do dinheiro é o dono do evento). */
+export async function lancarDespesaDoEvento(
+  escolaId: string,
+  evento: { id: string; professorDonoId: string | null },
+  dados: { descricao: string; categoria: string; valorCentavos: number; data: string },
+) {
+  await financeiroRepository.criarDespesa({
+    escolaId,
+    professorDonoId: evento.professorDonoId,
+    eventoId: evento.id,
+    descricao: dados.descricao,
+    categoria: dados.categoria,
+    valorCentavos: dados.valorCentavos,
+    data: isoParaDataDoBanco(dados.data),
+  });
 }

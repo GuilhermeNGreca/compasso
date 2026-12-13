@@ -9,6 +9,8 @@ import { lancarDespesa } from '../financeiro.actions';
 
 const CATEGORIAS = [
   'Aluguel',
+  'Figurino',
+  'Local e som',
   'Salários',
   'Contas (luz, água, internet)',
   'Material',
@@ -22,9 +24,12 @@ const CATEGORIAS = [
 export function FormularioDespesa({
   hoje,
   lancar = lancarDespesa,
+  ocultos = {},
 }: {
   hoje: string;
   lancar?: (estado: EstadoAcao, dados: FormData) => Promise<EstadoAcao>;
+  /** Campos escondidos enviados junto (ex.: o evento da despesa) */
+  ocultos?: Record<string, string>;
 }) {
   const [estado, acao, enviando] = useActionState(lancar, ESTADO_INICIAL);
   useAvisoDoResultado(estado);
@@ -36,6 +41,9 @@ export function FormularioDespesa({
   return (
     <Paper withBorder p="md">
       <form action={acao} ref={ref}>
+        {Object.entries(ocultos).map(([nome, valor]) => (
+          <input key={nome} type="hidden" name={nome} value={valor} />
+        ))}
         <Group align="flex-end" gap="xs">
           <TextInput
             name="descricao"

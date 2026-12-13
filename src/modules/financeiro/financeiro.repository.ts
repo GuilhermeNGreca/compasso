@@ -206,10 +206,64 @@ export function listarDespesasEntre(
 export async function criarDespesa(dados: {
   escolaId: string;
   professorDonoId: string | null;
+  eventoId?: string | null;
   descricao: string;
   categoria: string;
   valorCentavos: number;
   data: Date;
 }) {
   await prisma.despesa.create({ data: dados });
+}
+
+// ─── Eventos ───
+
+export function criarCobrancaDeEvento(dados: Prisma.CobrancaUncheckedCreateInput, db: Db = prisma) {
+  return db.cobranca.create({ data: dados });
+}
+
+export function listarCobrancasDoEvento(escolaId: string, eventoId: string) {
+  return prisma.cobranca.findMany({
+    where: { escolaId, eventoId, status: { not: 'CANCELADA' } },
+    select: {
+      alunoId: true,
+      status: true,
+      vencimento: true,
+      valorCentavos: true,
+      descontoCentavos: true,
+      valorPagoCentavos: true,
+      percentualProfessor: true,
+    },
+  });
+}
+
+/** Cancela as cobranças em aberto do evento (de um aluno, ou de todos). */
+export async function cancelarCobrancasAbertasDoEvento(
+  escolaId: string,
+  eventoId: string,
+  alunoId: string | null,
+  db: Db = prisma,
+) {
+  const { count } = await db.cobranca.updateMany({
+    where: {
+      escolaId,
+      eventoId,
+      ...(alunoId ? { alunoId } : {}),
+      status: { in: ['PENDENTE', 'ATRASADA'] },
+    },
+    data: { status: 'CANCELADA' },
+  });
+  return count;
+}
+
+export function contarPagasDoEvento(escolaId: string, eventoId: string, alunoId: string | null) {
+  return prisma.cobranca.count({
+    where: { escolaId, eventoId, status: 'PAGA', ...(alunoId ? { alunoId } : {}) },
+  });
+}
+
+export function listarDespesasDoEvento(escolaId: string, eventoId: string) {
+  return prisma.despesa.findMany({
+    where: { escolaId, eventoId },
+    orderBy: { data: 'asc' },
+  });
 }
