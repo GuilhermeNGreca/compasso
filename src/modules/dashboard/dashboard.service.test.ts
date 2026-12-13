@@ -51,6 +51,7 @@ describe('obterDiaDaEscola', () => {
     expect(dia.atencao.cobrancasEmAtraso).toBe(7);
     expect(dia.atencao.alunosEmAtraso).toBe(5);
     expect(dia.atencao.reposicoesParaAgendar).toBe(1);
+    expect(dia.atencao.leadsSemContato).toBe(1); // Renata Gomes
   });
 
   it('em feriado não lista aulas', async () => {

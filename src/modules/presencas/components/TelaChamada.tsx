@@ -76,6 +76,11 @@ export function TelaChamada({
 
           {chamada.data && (
             <>
+              {chamada.experimentais.length > 0 && (
+                <Alert color="yellow" variant="light">
+                  Aula experimental neste dia: {chamada.experimentais.join(', ')}.
+                </Alert>
+              )}
               <Text size="sm" c="dimmed">
                 {chamada.jaFeita
                   ? `Chamada de ${nomeDaData(chamada.data)} já feita. Você pode corrigir e salvar de novo.`

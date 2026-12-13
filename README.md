@@ -17,6 +17,7 @@ Sistema (SaaS) para **escolas de dança**:
 - **Painel**:
   - **início**: indicadores do mês (recebido separado entre escola e independentes), aulas de hoje com a situação da chamada e o que precisa de atenção (atrasos, reposições, turmas lotadas);
   - **avisos** para a escola toda ou para uma turma (o professor avisa as próprias turmas);
+  - **leads e aulas experimentais**: funil de interessados (novo, contatado, aula experimental, virou aluno, perdido), aula experimental marcada numa turma com vaga (aparece na chamada) e "cadastrar como aluno" com os dados já preenchidos;
   - **alunos e responsáveis** (cadastro no mesmo formulário, irmãos, senha provisória, inativar);
   - **turmas e horários** (dono do dinheiro, capacidade, professor, arquivar);
   - **matrículas e planos** (matricular, trancar, destrancar, trocar de turma, cancelar, reativar com avisos);

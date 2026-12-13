@@ -1,6 +1,7 @@
 import { hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
 import { emTransacao } from '@/lib/transacao';
 import { datasSemAulaEntre } from '@/modules/calendario/calendario.service';
+import { experimentaisDaAula } from '@/modules/leads/leads.service';
 import { listarAlunosAtivosDaTurma } from '@/modules/matriculas/matriculas.service';
 import {
   marcarReposicoesUsadas,
@@ -61,10 +62,19 @@ export async function abrirChamada(
   const { turma, datas } = await conferirTurma(escolaId, turmaId, professorId);
   const data = dataPedida && datas.includes(dataPedida) ? dataPedida : (datas[0] ?? null);
   if (!data) {
-    return { turma: { id: turma.id, nome: turma.nome }, datas, data, jaFeita: false, alunos: [] };
+    return {
+      turma: { id: turma.id, nome: turma.nome },
+      datas,
+      data,
+      jaFeita: false,
+      alunos: [],
+      experimentais: [],
+    };
   }
 
   const { matriculados, reposicoes } = await alunosDaAula(escolaId, turmaId, data);
+  // Interessados com aula experimental marcada: só aparecem como aviso, sem chamada
+  const experimentais = await experimentaisDaAula(escolaId, turmaId, data);
   const marcadas = await presencasRepository.listarPresencasDoDia(
     escolaId,
     turmaId,
@@ -82,6 +92,7 @@ export async function abrirChamada(
     datas,
     data,
     jaFeita: marcadas.length > 0,
+    experimentais: experimentais.map((e) => e.nome),
     alunos: [
       ...matriculados.map((a) => ({
         id: a.id,

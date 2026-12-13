@@ -1,6 +1,7 @@
 import { dayjs, FUSO_HORARIO, hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
 import { datasSemAulaEntre } from '@/modules/calendario/calendario.service';
 import { listarInadimplencia, relatorioDoMes } from '@/modules/financeiro/financeiro.service';
+import { contarPorStatus } from '@/modules/leads/leads.service';
 import { turmasComChamadaNoDia } from '@/modules/presencas/presencas.service';
 import { listarReposicoes } from '@/modules/reposicoes/reposicoes.service';
 import { diaDaSemana, somarDias } from '@/modules/turmas/horarios';
@@ -34,13 +35,14 @@ export async function obterIndicadores(escolaId: string, agora = dayjs().tz(FUSO
  */
 export async function obterDiaDaEscola(escolaId: string, hoje = hojeIso()) {
   const mes = hoje.slice(0, 7);
-  const [turmas, comChamada, atrasadas, creditos, relatorio, semAula] = await Promise.all([
+  const [turmas, comChamada, atrasadas, creditos, relatorio, semAula, leads] = await Promise.all([
     listarTurmasDaEscola(escolaId),
     turmasComChamadaNoDia(escolaId, hoje),
     listarInadimplencia(escolaId),
     listarReposicoes(escolaId, ['DISPONIVEL']),
     relatorioDoMes(escolaId, mes),
     datasSemAulaEntre(escolaId, hoje, hoje),
+    contarPorStatus(escolaId),
   ]);
   const ativas = turmas.filter((t) => t.ativa);
   const dia = diaDaSemana(hoje);
@@ -75,6 +77,7 @@ export async function obterDiaDaEscola(escolaId: string, hoje = hojeIso()) {
       alunosEmAtraso: new Set(atrasadas.map((c) => c.aluno)).size,
       reposicoesParaAgendar: creditos.length,
       reposicoesVencendo: creditos.filter((c) => c.expiraEm <= emUmaSemana).length,
+      leadsSemContato: leads.NOVO,
       turmasLotadas: ativas.filter((t) => t.ocupadas >= t.capacidade).map((t) => t.nome),
     },
   };

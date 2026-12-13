@@ -45,6 +45,11 @@ export default async function PaginaPainel() {
       href: '/painel/presenca',
       rotulo: 'Agendar',
     },
+    atencao.leadsSemContato > 0 && {
+      texto: `${atencao.leadsSemContato} interessado(s) novo(s) esperando contato`,
+      href: '/painel/leads?status=NOVO',
+      rotulo: 'Ver leads',
+    },
     atencao.turmasLotadas.length > 0 && {
       texto: `Turma(s) lotada(s): ${atencao.turmasLotadas.join(', ')}`,
       href: '/painel/turmas',

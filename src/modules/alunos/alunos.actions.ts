@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { erro, sucesso, type EstadoAcao } from '@/lib/acoes';
 import { exigirPapel } from '@/lib/auth/sessao';
+import { registrarQueVirouAluno } from '@/modules/leads/leads.service';
 import { dadosAlunoSchema, novoAlunoSchema } from './alunos.schemas';
 import {
   atualizarAluno,
@@ -48,6 +49,12 @@ export async function novoAluno(
 
   try {
     const { alunoId, acessos } = await cadastrarAluno(escola.id, validacao.data);
+    // Cadastro vindo dos leads: liga o interessado ao aluno e fecha o funil
+    const leadId = z.uuid().safeParse(dados.get('leadId'));
+    if (leadId.success) {
+      await registrarQueVirouAluno(escola.id, leadId.data, alunoId);
+      revalidatePath('/painel/leads');
+    }
     revalidatePath('/painel/alunos');
     return { ...sucesso('Aluno cadastrado.'), alunoId, acessos };
   } catch (e) {

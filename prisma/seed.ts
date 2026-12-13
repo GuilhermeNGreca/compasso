@@ -791,7 +791,9 @@ async function criarEscolaGinga() {
         modalidadeInteresse: 'Jazz',
         origem: 'Site',
         status: 'AULA_EXPERIMENTAL',
-        dataAulaExperimental: new Date('2026-12-15T22:30:00Z'),
+        // Quarta, 16/12, 19h30 (horário de Brasília) no Jazz Intermediário
+        dataAulaExperimental: new Date('2026-12-16T22:30:00Z'),
+        turmaExperimentalId: tJazz.id,
       },
       {
         escolaId,
@@ -808,7 +810,7 @@ async function criarEscolaGinga() {
         modalidadeInteresse: 'Ballet',
         origem: 'Panfleto',
         status: 'PERDIDO',
-        observacoes: 'Achou o horário ruim',
+        motivoPerda: 'Achou o horário ruim',
       },
     ],
   });

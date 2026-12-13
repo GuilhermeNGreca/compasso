@@ -359,6 +359,7 @@ model Turma {
   reposicoesOrigem  Reposicao[]    @relation("ReposicaoOrigem")
   reposicoesDestino Reposicao[]    @relation("ReposicaoDestino")
   avisos            Aviso[]
+  leads             Lead[]
 
   @@index([escolaId])
   @@map("turmas")
@@ -425,6 +426,7 @@ model Aluno {
   matriculas    Matricula[]
   cobrancas     Cobranca[]
   presencas     Presenca[]
+  leads         Lead[]
   reposicoes    Reposicao[]
   participacoes EventoParticipante[]
 
@@ -673,11 +675,18 @@ model Lead {
   origem               String?
   status               StatusLead @default(NOVO)
   dataAulaExperimental DateTime?  @map("data_aula_experimental") @db.Timestamptz
+  // Turma onde a aula experimental foi marcada
+  turmaExperimentalId  String?    @map("turma_experimental_id")
+  motivoPerda          String?    @map("motivo_perda")
+  // Aluno cadastrado a partir deste interessado
+  alunoId              String?    @map("aluno_id")
   observacoes          String?
   criadoEm             DateTime   @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm         DateTime   @updatedAt @map("atualizado_em") @db.Timestamptz
 
-  escola Escola @relation(fields: [escolaId], references: [id])
+  escola            Escola @relation(fields: [escolaId], references: [id])
+  turmaExperimental Turma? @relation(fields: [turmaExperimentalId], references: [id])
+  aluno             Aluno? @relation(fields: [alunoId], references: [id])
 
   @@index([escolaId])
   @@map("leads")

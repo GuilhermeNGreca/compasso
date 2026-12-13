@@ -82,11 +82,16 @@ function Concluido({ estado, onOutro }: { estado: EstadoNovoAluno; onOutro: () =
   );
 }
 
+/** Dados para começar o formulário preenchido (ex.: vindo de um interessado dos leads). */
+export type InicioAluno = { leadId: string; nome: string; telefone: string; email: string };
+
 function Formulario({
   responsaveis,
+  inicio,
   onOutro,
 }: {
   responsaveis: Responsavel[];
+  inicio: InicioAluno | null;
   onOutro: () => void;
 }) {
   const [estado, acao, enviando] = useActionState(novoAluno, ESTADO_NOVO);
@@ -96,6 +101,7 @@ function Formulario({
 
   return (
     <form action={acao}>
+      {inicio && <input type="hidden" name="leadId" value={inicio.leadId} />}
       <Stack gap="lg" maw={720}>
         {estado.erro && (
           <Alert color="red" variant="light" icon={<IconAlertCircle size={18} />}>
@@ -108,13 +114,19 @@ function Formulario({
             Aluno
           </Title>
           <Stack gap="sm">
-            <TextInput name="nome" label="Nome completo" required />
+            <TextInput name="nome" label="Nome completo" required defaultValue={inicio?.nome} />
             <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <TextInput name="dataNascimento" label="Data de nascimento" type="date" />
-              <TextInput name="telefone" label="Telefone" placeholder="(41) 98765-4321" />
+              <TextInput
+                name="telefone"
+                label="Telefone"
+                placeholder="(41) 98765-4321"
+                defaultValue={inicio?.telefone}
+              />
             </SimpleGrid>
             <TextInput
               name="email"
+              defaultValue={inicio?.email}
               label="E-mail do aluno (opcional)"
               description="Com e-mail, o aluno ganha acesso ao portal."
               type="email"
@@ -197,10 +209,21 @@ function Formulario({
   );
 }
 
-export function FormularioNovoAluno({ responsaveis }: { responsaveis: Responsavel[] }) {
+export function FormularioNovoAluno({
+  responsaveis,
+  inicio = null,
+}: {
+  responsaveis: Responsavel[];
+  inicio?: InicioAluno | null;
+}) {
   // Trocar a chave recria o formulário limpo em "Cadastrar outro aluno"
   const [chave, setChave] = useState(0);
   return (
-    <Formulario key={chave} responsaveis={responsaveis} onOutro={() => setChave((c) => c + 1)} />
+    <Formulario
+      key={chave}
+      responsaveis={responsaveis}
+      inicio={chave === 0 ? inicio : null}
+      onOutro={() => setChave((c) => c + 1)}
+    />
   );
 }
