@@ -1,12 +1,14 @@
 import { timingSafeEqual } from 'node:crypto';
+import { provedorAsaas } from './asaas';
 import { provedorFake } from './fake';
 import type { ProvedorPagamentos } from './provedor';
 
+export { ErroDoProvedor } from './provedor';
 export type { AvisoDePagamento, ProvedorPagamentos } from './provedor';
 
-/** O provedor em uso. Por enquanto só existe o fake (o Asaas entra depois). */
+/** O provedor em uso: PAGAMENTOS_PROVEDOR="asaas" no .env.local liga o Asaas; sem isso, o fake. */
 export function obterProvedor(): ProvedorPagamentos {
-  return provedorFake;
+  return process.env.PAGAMENTOS_PROVEDOR === 'asaas' ? provedorAsaas : provedorFake;
 }
 
 /** A página de pagamento de teste só existe com o provedor fake. */

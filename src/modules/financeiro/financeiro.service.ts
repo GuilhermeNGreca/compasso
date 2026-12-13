@@ -1,6 +1,6 @@
 import { Prisma, type MetodoPagamento } from '@/generated/prisma/client';
 import { dataDoBancoParaIso, dayjs, FUSO_HORARIO, hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
-import { obterProvedor } from '@/lib/pagamentos';
+import { ErroDoProvedor, obterProvedor } from '@/lib/pagamentos';
 import { emTransacao, type Db } from '@/lib/transacao';
 import * as escolasService from '@/modules/escolas/escolas.service';
 import { buscarProfessor } from '@/modules/professores/professores.service';
@@ -291,14 +291,20 @@ export async function obterLinkDePagamento(escolaId: string, cobrancaId: string)
     email: cobranca.aluno.email,
     cpf: null,
   };
-  const noProvedor = await obterProvedor().criarCobranca({
-    cobrancaId: cobranca.id,
-    descricao: cobranca.descricao,
-    valorCentavos: devido.total,
-    vencimento: dataDoBancoParaIso(cobranca.vencimento),
-    pagador,
-    split: { percentualProfessor: cobranca.professorDonoId ? cobranca.percentualProfessor : 0 },
-  });
+  let noProvedor;
+  try {
+    noProvedor = await obterProvedor().criarCobranca({
+      cobrancaId: cobranca.id,
+      descricao: cobranca.descricao,
+      valorCentavos: devido.total,
+      vencimento: dataDoBancoParaIso(cobranca.vencimento),
+      pagador,
+      split: { percentualProfessor: cobranca.professorDonoId ? cobranca.percentualProfessor : 0 },
+    });
+  } catch (e) {
+    if (e instanceof ErroDoProvedor) throw new ErroFinanceiro(e.message);
+    throw e;
+  }
   await financeiroRepository.guardarCobrancaNoProvedor(escolaId, cobrancaId, noProvedor);
   return noProvedor.linkPagamento;
 }

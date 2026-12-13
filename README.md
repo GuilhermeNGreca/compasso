@@ -78,7 +78,8 @@ Sistema (SaaS) para **escolas de dança**:
 ## Pagamentos e cobranças no desenvolvimento
 
 - **Provedor fake:** no desenvolvimento nada é cobrado de verdade. Em **Financeiro → Receber → Gerar link de pagamento**, o link abre uma página de teste (`/pagamento-teste/...`) com o botão **Pagar**. Ela envia o aviso de pagamento para o webhook (`/api/webhooks/pagamentos`), como o Asaas fará, e a cobrança fica paga sozinha.
-- **Webhook:** só aceita quem envia o token `PAGAMENTOS_WEBHOOK_TOKEN` no cabeçalho `x-webhook-token`. O mesmo aviso repetido não dá baixa em dobro.
+- **Asaas sandbox** (ambiente de testes do Asaas, sem dinheiro de verdade): no `.env.local`, coloque `PAGAMENTOS_PROVEDOR="asaas"` e a chave em `ASAAS_API_KEY`, e reinicie o `pnpm dev`. O botão **Pagar** passa a criar a cobrança no Asaas (quem paga escolhe Pix, boleto ou cartão). Quem paga precisa ter **CPF** cadastrado. Para voltar ao fake, deixe `PAGAMENTOS_PROVEDOR` vazio.
+- **Webhook:** só aceita quem envia o token `PAGAMENTOS_WEBHOOK_TOKEN` no cabeçalho `x-webhook-token` (o Asaas envia em `asaas-access-token`: cadastre o mesmo token no webhook do Asaas). O mesmo aviso repetido não dá baixa em dobro. O Asaas só consegue avisar um endereço público, então a baixa automática pelo Asaas funciona quando o sistema estiver na internet (Vercel); no computador, use o fake.
 - **Tarefa diária** (`/api/cron/cobrancas`): gera as mensalidades do mês (sem duplicar) e marca as atrasadas. Na Vercel ela roda sozinha (`vercel.json`). No desenvolvimento, use o botão **Gerar mensalidades** do Financeiro ou chame:
 
   ```bash

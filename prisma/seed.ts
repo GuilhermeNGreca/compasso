@@ -393,7 +393,7 @@ async function criarEscolaGinga() {
           escolaId,
           nome,
           usuarioId: i === 0 ? patriciaUsuario.id : null,
-          cpf: `${doisDigitos(i + 10)}345678901`.slice(0, 11),
+          cpf: cpfFicticio(i),
           email: `${nome.split(' ')[0]?.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')}@exemplo.com`,
           telefone: `4199${doisDigitos(i)}00${doisDigitos(i + 20)}0`.slice(0, 11),
         },
@@ -889,6 +889,17 @@ async function criarStudioPassoLivre() {
     });
   }
   return escola;
+}
+
+/** CPF fictício, mas com os dígitos verificadores certos (o Asaas recusa CPF inválido). */
+function cpfFicticio(n: number) {
+  const base = `${100 + n}456789`.split('').map(Number);
+  for (const tamanho of [9, 10]) {
+    const soma = base.slice(0, tamanho).reduce((t, d, i) => t + d * (tamanho + 1 - i), 0);
+    const resto = (soma * 10) % 11;
+    base.push(resto === 10 ? 0 : resto);
+  }
+  return base.join('');
 }
 
 async function main() {

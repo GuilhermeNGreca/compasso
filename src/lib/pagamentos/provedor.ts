@@ -30,3 +30,6 @@ export interface ProvedorPagamentos {
   /** Lê o corpo do webhook. Devolve null quando o aviso não é de pagamento confirmado. */
   lerAviso(corpo: unknown): AvisoDePagamento | null;
 }
+
+/** Problema ao falar com o provedor (sem chave, recusa, fora do ar). A mensagem pode ir para a tela. */
+export class ErroDoProvedor extends Error {}
