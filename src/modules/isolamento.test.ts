@@ -46,7 +46,7 @@ describe('isolamento entre escolas', () => {
     const turmasA = await listarTurmas(escolaA);
     const turmasB = await listarTurmas(escolaB);
 
-    expect(turmasA.length).toBe(5);
+    expect(turmasA.length).toBe(6);
     expect(turmasB.length).toBe(1);
     expect(turmasB.every((t) => t.escolaId === escolaB)).toBe(true);
     expect(turmasB.flatMap((t) => t.horarios).every((h) => h.escolaId === escolaB)).toBe(true);

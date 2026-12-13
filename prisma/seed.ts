@@ -310,6 +310,17 @@ async function criarEscolaGinga() {
       [3, '18:00', '19:00'],
     ],
   });
+  // Mesma modalidade e nível do Ballet Infantil I, em outro dia: serve para reposições
+  await turma({
+    nome: 'Ballet Infantil I (sábado)',
+    modalidadeId: ballet.id,
+    nivelId: balletInfantil.id,
+    professorId: profMarina.id,
+    capacidade: 10,
+    idadeMin: 6,
+    idadeMax: 9,
+    horarios: [[6, '09:00', '10:00']],
+  });
   const tJazz = await turma({
     nome: 'Jazz Intermediário',
     modalidadeId: jazz.id,
@@ -725,6 +736,8 @@ async function criarEscolaGinga() {
           data: {
             escolaId,
             alunoId: aluno.id,
+            turmaOrigemId: tBalletInfantil.id,
+            dataFalta: dia(data),
             presencaFaltaId: presenca.id,
             expiraEm: dia('2027-01-08'),
           },

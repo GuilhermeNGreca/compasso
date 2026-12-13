@@ -146,3 +146,10 @@ export function listarMatriculasAtivasDaTurma(escolaId: string, turmaId: string)
     },
   });
 }
+
+export function listarTurmasComMatriculaAtiva(escolaId: string, alunoId: string) {
+  return prisma.matricula.findMany({
+    where: { escolaId, alunoId, status: 'ATIVA' },
+    select: { turmaId: true },
+  });
+}

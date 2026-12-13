@@ -89,6 +89,8 @@ enum StatusReposicao {
   AGENDADA
   USADA
   EXPIRADA
+  // A falta foi corrigida para presença (ou o dia sem aula foi retirado do calendário)
+  CANCELADA
 }
 
 enum StatusLead {
@@ -354,7 +356,8 @@ model Turma {
   horarios          HorarioTurma[]
   matriculas        Matricula[]
   presencas         Presenca[]
-  reposicoesDestino Reposicao[]
+  reposicoesOrigem  Reposicao[]    @relation("ReposicaoOrigem")
+  reposicoesDestino Reposicao[]    @relation("ReposicaoDestino")
   avisos            Aviso[]
 
   @@index([escolaId])
@@ -572,10 +575,14 @@ model DiaSemAula {
   data         DateTime       @db.Date
   tipo         TipoDiaSemAula
   descricao    String?
+  // Retirado do calendário (nunca apagamos o registro)
+  arquivadoEm  DateTime?      @map("arquivado_em") @db.Timestamptz
   criadoEm     DateTime       @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm DateTime       @updatedAt @map("atualizado_em") @db.Timestamptz
 
-  escola Escola @relation(fields: [escolaId], references: [id])
+  escola     Escola      @relation(fields: [escolaId], references: [id])
+  // Créditos dados por este dia (quando a regra "dia sem aula gera reposição" está ligada)
+  reposicoes Reposicao[]
 
   @@index([escolaId])
   @@map("dias_sem_aula")
@@ -604,11 +611,16 @@ model Presenca {
   @@map("presencas")
 }
 
+// Crédito de reposição: nasce de uma falta na chamada ou, se a regra permitir,
+// de uma aula que caiu em dia sem aula do calendário.
 model Reposicao {
   id              String          @id @default(uuid())
   escolaId        String          @map("escola_id")
   alunoId         String          @map("aluno_id")
-  presencaFaltaId String          @unique @map("presenca_falta_id")
+  turmaOrigemId   String          @map("turma_origem_id")
+  dataFalta       DateTime        @map("data_falta") @db.Date
+  presencaFaltaId String?         @unique @map("presenca_falta_id")
+  diaSemAulaId    String?         @map("dia_sem_aula_id")
   turmaDestinoId  String?         @map("turma_destino_id")
   dataAgendada    DateTime?       @map("data_agendada") @db.Date
   status          StatusReposicao @default(DISPONIVEL)
@@ -616,11 +628,14 @@ model Reposicao {
   criadoEm        DateTime        @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm    DateTime        @updatedAt @map("atualizado_em") @db.Timestamptz
 
-  escola        Escola   @relation(fields: [escolaId], references: [id])
-  aluno         Aluno    @relation(fields: [alunoId], references: [id])
-  presencaFalta Presenca @relation(fields: [presencaFaltaId], references: [id])
-  turmaDestino  Turma?   @relation(fields: [turmaDestinoId], references: [id])
+  escola        Escola      @relation(fields: [escolaId], references: [id])
+  aluno         Aluno       @relation(fields: [alunoId], references: [id])
+  turmaOrigem   Turma       @relation("ReposicaoOrigem", fields: [turmaOrigemId], references: [id])
+  presencaFalta Presenca?   @relation(fields: [presencaFaltaId], references: [id])
+  diaSemAula    DiaSemAula? @relation(fields: [diaSemAulaId], references: [id])
+  turmaDestino  Turma?      @relation("ReposicaoDestino", fields: [turmaDestinoId], references: [id])
 
+  @@unique([diaSemAulaId, turmaOrigemId, alunoId])
   @@index([escolaId])
   @@map("reposicoes")
 }

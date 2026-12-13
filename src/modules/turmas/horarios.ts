@@ -88,3 +88,19 @@ export function ultimasDatasDeAula(diasSemana: number[], hoje: string, quantidad
   }
   return datas;
 }
+
+/** Soma dias a uma data "2026-12-12". */
+export function somarDias(data: string, dias: number): string {
+  const d = new Date(`${data}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Datas de aula de `inicio` até `fim` (inclusive), nos dias da semana da turma. */
+export function datasDeAulaEntre(diasSemana: number[], inicio: string, fim: string) {
+  const datas: string[] = [];
+  for (let d = inicio; d <= fim; d = somarDias(d, 1)) {
+    if (diasSemana.includes(diaDaSemana(d))) datas.push(d);
+  }
+  return datas;
+}

@@ -8,19 +8,19 @@ export function listarPresencasDoDia(escolaId: string, turmaId: string, data: Da
 }
 
 /** Grava (ou corrige) a presença de um aluno num dia: uma por aluno, turma e data. */
-export async function salvarPresenca(
+export function salvarPresenca(
   dados: {
     escolaId: string;
     turmaId: string;
     alunoId: string;
     data: Date;
-    situacao: 'PRESENTE' | 'FALTA';
+    situacao: 'PRESENTE' | 'FALTA' | 'REPOSICAO';
     registradoPorId: string;
   },
   db: Db = prisma,
 ) {
   const { escolaId, turmaId, alunoId, data, situacao, registradoPorId } = dados;
-  await db.presenca.upsert({
+  return db.presenca.upsert({
     where: { turmaId_alunoId_data: { turmaId, alunoId, data } },
     update: { situacao, registradoPorId },
     create: { escolaId, turmaId, alunoId, data, situacao, registradoPorId },

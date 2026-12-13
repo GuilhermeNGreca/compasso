@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  datasDeAulaEntre,
   diaDaSemana,
   diasAteAProximaAula,
   ordenarPelaProximaAula,
   problemaNosHorarios,
   resumoDosHorarios,
+  somarDias,
   ultimasDatasDeAula,
 } from './horarios';
 
@@ -93,5 +95,21 @@ describe('datas de aula', () => {
     // Hoje é sábado e a turma é de segunda: começa pela última segunda
     expect(ultimasDatasDeAula([1], '2026-12-12', 2)).toEqual(['2026-12-07', '2026-11-30']);
     expect(ultimasDatasDeAula([], '2026-12-12', 2)).toEqual([]);
+  });
+});
+
+describe('datas futuras', () => {
+  it('soma dias atravessando o mês e o ano', () => {
+    expect(somarDias('2026-12-30', 3)).toBe('2027-01-02');
+    expect(somarDias('2026-12-12', 30)).toBe('2027-01-11');
+  });
+
+  it('lista as aulas entre duas datas', () => {
+    // Terça (2) e quinta (4), de sábado 12/12 até terça 22/12
+    expect(datasDeAulaEntre([2, 4], '2026-12-12', '2026-12-22')).toEqual([
+      '2026-12-15',
+      '2026-12-17',
+      '2026-12-22',
+    ]);
   });
 });

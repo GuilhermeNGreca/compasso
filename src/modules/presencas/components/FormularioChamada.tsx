@@ -1,24 +1,30 @@
 'use client';
 
-import { Alert, Button, Group, Paper, Radio, RadioGroup, Stack, Text } from '@mantine/core';
+import { Alert, Badge, Button, Group, Paper, Radio, RadioGroup, Stack, Text } from '@mantine/core';
 import { IconAlertCircle, IconCircleCheck } from '@tabler/icons-react';
 import { useActionState } from 'react';
-import { ESTADO_INICIAL } from '@/lib/acoes';
-import { salvarChamada } from '../presencas.actions';
+import { ESTADO_INICIAL, type EstadoAcao } from '@/lib/acoes';
 
-type Aluno = { id: string; nome: string; situacao: 'PRESENTE' | 'FALTA' | 'REPOSICAO' | null };
+type Aluno = {
+  id: string;
+  nome: string;
+  reposicao: boolean;
+  situacao: 'PRESENTE' | 'FALTA' | null;
+};
 
 /** Lista de alunos com Presente/Falta. Sem marcação anterior, todos começam como presentes. */
 export function FormularioChamada({
   turmaId,
   data,
   alunos,
+  salvar,
 }: {
   turmaId: string;
   data: string;
   alunos: Aluno[];
+  salvar: (estado: EstadoAcao, dados: FormData) => Promise<EstadoAcao>;
 }) {
-  const [estado, acao, enviando] = useActionState(salvarChamada, ESTADO_INICIAL);
+  const [estado, acao, enviando] = useActionState(salvar, ESTADO_INICIAL);
 
   return (
     <form action={acao}>
@@ -44,9 +50,16 @@ export function FormularioChamada({
               p="sm"
               style={i > 0 ? { borderTop: '1px solid var(--mantine-color-gray-2)' } : undefined}
             >
-              <Text fw={600} size="sm">
-                {aluno.nome}
-              </Text>
+              <Group gap={6} wrap="wrap">
+                <Text fw={600} size="sm">
+                  {aluno.nome}
+                </Text>
+                {aluno.reposicao && (
+                  <Badge size="sm" variant="light" color="violet" tt="none">
+                    Reposição
+                  </Badge>
+                )}
+              </Group>
               <RadioGroup
                 name={`presenca_${aluno.id}`}
                 defaultValue={aluno.situacao === 'FALTA' ? 'FALTA' : 'PRESENTE'}

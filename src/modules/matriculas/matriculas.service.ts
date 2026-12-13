@@ -459,3 +459,9 @@ export async function listarAlunosAtivosDaTurma(escolaId: string, turmaId: strin
     observacoesSaude: m.aluno.observacoesSaude,
   }));
 }
+
+/** Ids das turmas em que o aluno tem matrícula ativa. */
+export async function turmasDoAluno(escolaId: string, alunoId: string) {
+  const matriculas = await matriculasRepository.listarTurmasComMatriculaAtiva(escolaId, alunoId);
+  return new Set(matriculas.map((m) => m.turmaId));
+}
