@@ -8,8 +8,11 @@ export type NovaCobrancaNoProvedor = {
   valorCentavos: number;
   vencimento: string;
   pagador: { nome: string; email: string | null; cpf: string | null };
-  /** Divisão do valor: parte do professor independente (0 quando é da escola) */
-  split: { percentualProfessor: number };
+  /**
+   * Repasse automático para o professor independente: a carteira dele no provedor e o valor
+   * da parte dele (a mesma conta dos relatórios). null quando é da escola ou sem carteira.
+   */
+  split: { carteira: string; valorProfessorCentavos: number } | null;
 };
 
 export type CobrancaNoProvedor = { idExterno: string; linkPagamento: string };

@@ -99,6 +99,7 @@ export function criarAluno(
     responsavelId: string | null;
     nome: string;
     dataNascimento: Date | null;
+    cpf: string | null;
     email: string | null;
     telefone: string | null;
     observacoesSaude: string | null;
@@ -114,6 +115,7 @@ export async function atualizarAluno(
   dados: {
     nome: string;
     dataNascimento: Date | null;
+    cpf: string | null;
     telefone: string | null;
     observacoesSaude: string | null;
   },

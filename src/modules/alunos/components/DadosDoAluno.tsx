@@ -14,7 +14,7 @@ import {
 import { useActionState } from 'react';
 import { useAvisoDoResultado } from '@/components/ui/useAvisoDoResultado';
 import { ESTADO_INICIAL } from '@/lib/acoes';
-import { formatarTelefone } from '@/lib/format';
+import { formatarCpf, formatarTelefone } from '@/lib/format';
 import { alterarStatusAluno, salvarDadosAluno } from '../alunos.actions';
 
 type Aluno = {
@@ -23,6 +23,7 @@ type Aluno = {
   status: 'ATIVO' | 'INATIVO';
   dataNascimento: string | null;
   email: string | null;
+  cpf: string | null;
   telefone: string | null;
   observacoesSaude: string | null;
   temAcessoPortal: boolean;
@@ -52,6 +53,13 @@ export function FormularioDadosAluno({ aluno }: { aluno: Aluno }) {
               name="telefone"
               label="Telefone"
               defaultValue={aluno.telefone ? formatarTelefone(aluno.telefone) : ''}
+            />
+            <TextInput
+              name="cpf"
+              label="CPF do aluno"
+              description="Para o aluno adulto pagar online"
+              placeholder="000.000.000-00"
+              defaultValue={aluno.cpf ? formatarCpf(aluno.cpf) : ''}
             />
           </SimpleGrid>
           <Textarea

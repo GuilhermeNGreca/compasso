@@ -30,7 +30,7 @@ const dados = {
   valorCentavos: 18050,
   vencimento: '2099-01-10',
   pagador: { nome: 'Patrícia', email: 'p@exemplo.com', cpf: '529.982.247-25' },
-  split: { percentualProfessor: 0 },
+  split: null,
 };
 
 describe('provedor Asaas', () => {
@@ -76,6 +76,29 @@ describe('provedor Asaas', () => {
     await provedorAsaas.criarCobranca({ ...dados, vencimento: '2020-01-10' });
     const corpo = chamadas[1]?.corpo as { dueDate: string };
     expect(corpo.dueDate > '2020-01-10').toBe(true);
+  });
+
+  it('com carteira do independente, repassa a parte dele em valor fixo', async () => {
+    const chamadas = simularAsaas([
+      { json: { data: [{ id: 'cus_9' }] } },
+      { json: { id: 'pay_4', invoiceUrl: 'https://x/pay_4' } },
+    ]);
+    await provedorAsaas.criarCobranca({
+      ...dados,
+      split: { carteira: 'carteira-da-bianca', valorProfessorCentavos: 14440 },
+    });
+    expect(chamadas[1]?.corpo).toMatchObject({
+      split: [{ walletId: 'carteira-da-bianca', fixedValue: 144.4 }],
+    });
+  });
+
+  it('sem split, a cobrança vai sem repasse', async () => {
+    const chamadas = simularAsaas([
+      { json: { data: [{ id: 'cus_9' }] } },
+      { json: { id: 'pay_5', invoiceUrl: 'https://x/pay_5' } },
+    ]);
+    await provedorAsaas.criarCobranca(dados);
+    expect(chamadas[1]?.corpo).not.toHaveProperty('split');
   });
 
   it('sem CPF de quem paga, explica o que falta', async () => {

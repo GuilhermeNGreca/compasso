@@ -125,6 +125,12 @@ function Formulario({
               />
             </SimpleGrid>
             <TextInput
+              name="cpf"
+              label="CPF do aluno (opcional)"
+              description="Para o aluno adulto pagar online. Com responsável, vale o CPF dele."
+              placeholder="000.000.000-00"
+            />
+            <TextInput
               name="email"
               defaultValue={inicio?.email}
               label="E-mail do aluno (opcional)"

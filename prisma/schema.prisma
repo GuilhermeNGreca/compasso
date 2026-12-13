@@ -273,6 +273,8 @@ model Professor {
   tipo                TipoProfessor @default(CONTRATADO)
   // Só para independentes: parte do professor (0–100). O resto fica com a escola.
   percentualProfessor Int           @default(0) @map("percentual_professor")
+  // Só para independentes: carteira (walletId) no Asaas, para o repasse automático da parte dele
+  carteiraAsaas       String?       @map("carteira_asaas")
   ativo               Boolean       @default(true)
   criadoEm            DateTime      @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm        DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz
@@ -413,6 +415,8 @@ model Aluno {
   responsavelId    String?     @map("responsavel_id")
   nome             String
   dataNascimento   DateTime?   @map("data_nascimento") @db.Date
+  // CPF do próprio aluno: usado quando ele mesmo paga (aluno adulto, sem responsável)
+  cpf              String?
   email            String?
   telefone         String?
   observacoesSaude String?     @map("observacoes_saude")

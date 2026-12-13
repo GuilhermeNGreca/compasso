@@ -107,6 +107,16 @@ export const provedorAsaas: ProvedorPagamentos = {
         dueDate: dados.vencimento < hoje ? hoje : dados.vencimento,
         description: dados.descricao,
         externalReference: dados.cobrancaId,
+        // Parte do independente vai direto para a carteira dele, em valor fixo
+        split:
+          dados.split && dados.split.valorProfessorCentavos > 0
+            ? [
+                {
+                  walletId: dados.split.carteira,
+                  fixedValue: dados.split.valorProfessorCentavos / 100,
+                },
+              ]
+            : undefined,
       }),
     );
     return { idExterno: criada.id, linkPagamento: criada.invoiceUrl };

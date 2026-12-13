@@ -274,6 +274,25 @@ export async function darBaixaManual(
 }
 
 /**
+ * Repasse da parte do independente pelo provedor (split). Usa o percentual guardado na cobrança,
+ * com a mesma conta dos relatórios. Sem carteira cadastrada, a divisão fica só nos relatórios.
+ */
+async function repasseDoIndependente(
+  escolaId: string,
+  cobranca: { professorDonoId: string | null; percentualProfessor: number },
+  totalCentavos: number,
+) {
+  if (!cobranca.professorDonoId || cobranca.percentualProfessor === 0) return null;
+  const professor = await buscarProfessor(escolaId, cobranca.professorDonoId);
+  if (!professor?.carteiraAsaas) return null;
+  return {
+    carteira: professor.carteiraAsaas,
+    valorProfessorCentavos: dividirValor(totalCentavos, cobranca.percentualProfessor)
+      .professorCentavos,
+  };
+}
+
+/**
  * Link para pagar a cobrança. Na primeira vez, registra a cobrança no provedor
  * (com o valor devido hoje e a divisão do independente) e guarda o link.
  */
@@ -289,7 +308,7 @@ export async function obterLinkDePagamento(escolaId: string, cobrancaId: string)
   const pagador = cobranca.aluno.responsavel ?? {
     nome: cobranca.aluno.nome,
     email: cobranca.aluno.email,
-    cpf: null,
+    cpf: cobranca.aluno.cpf,
   };
   let noProvedor;
   try {
@@ -299,7 +318,7 @@ export async function obterLinkDePagamento(escolaId: string, cobrancaId: string)
       valorCentavos: devido.total,
       vencimento: dataDoBancoParaIso(cobranca.vencimento),
       pagador,
-      split: { percentualProfessor: cobranca.professorDonoId ? cobranca.percentualProfessor : 0 },
+      split: await repasseDoIndependente(escolaId, cobranca, devido.total),
     });
   } catch (e) {
     if (e instanceof ErroDoProvedor) throw new ErroFinanceiro(e.message);

@@ -41,7 +41,7 @@ export function criarProfessor(
 export async function atualizarTipoEPercentual(
   escolaId: string,
   professorId: string,
-  dados: { tipo: TipoProfessor; percentualProfessor: number },
+  dados: { tipo: TipoProfessor; percentualProfessor: number; carteiraAsaas: string | null },
   db: Db = prisma,
 ) {
   await db.professor.updateMany({ where: { id: professorId, escolaId }, data: dados });

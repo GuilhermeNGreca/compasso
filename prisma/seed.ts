@@ -631,13 +631,15 @@ async function criarEscolaGinga() {
   ];
 
   const alunosCriados = [];
-  for (const dados of alunosSeed) {
+  for (const [i, dados] of alunosSeed.entries()) {
     const status = dados.status ?? 'ATIVA';
     const aluno = await prisma.aluno.create({
       data: {
         escolaId,
         nome: dados.nome,
         dataNascimento: dia(dados.nascimento),
+        // Adulto (sem responsável) paga por conta própria: precisa de CPF para o Asaas
+        cpf: dados.responsavelId ? null : cpfFicticio(500 + i),
         responsavelId: dados.responsavelId,
         usuarioId: dados.usuarioId,
         status: status === 'CANCELADA' ? 'INATIVO' : 'ATIVO',

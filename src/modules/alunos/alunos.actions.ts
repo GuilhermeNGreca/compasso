@@ -34,6 +34,7 @@ export async function novoAluno(
     nome: texto(dados, 'nome'),
     dataNascimento: texto(dados, 'dataNascimento'),
     email: texto(dados, 'email'),
+    cpf: texto(dados, 'cpf'),
     telefone: texto(dados, 'telefone'),
     observacoesSaude: texto(dados, 'observacoesSaude'),
     responsavelModo: texto(dados, 'responsavelModo'),
@@ -73,6 +74,7 @@ export async function salvarDadosAluno(_estado: EstadoAcao, dados: FormData): Pr
   const validacao = dadosAlunoSchema.safeParse({
     nome: texto(dados, 'nome'),
     dataNascimento: texto(dados, 'dataNascimento'),
+    cpf: texto(dados, 'cpf'),
     telefone: texto(dados, 'telefone'),
     observacoesSaude: texto(dados, 'observacoesSaude'),
   });

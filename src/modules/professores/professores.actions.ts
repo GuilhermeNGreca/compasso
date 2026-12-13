@@ -55,12 +55,13 @@ export async function salvarTipoProfessor(
     professorId: dados.get('professorId'),
     tipo: dados.get('tipo'),
     percentualProfessor: dados.get('percentualProfessor') || 0,
+    carteiraAsaas: String(dados.get('carteiraAsaas') ?? '').trim(),
   });
   if (!validacao.success) return erro(validacao.error.issues[0]?.message ?? 'Confira os dados.');
 
   try {
-    const { professorId, tipo, percentualProfessor } = validacao.data;
-    await alterarTipoEPercentual(escola.id, professorId, tipo, percentualProfessor);
+    const { professorId, tipo, percentualProfessor, carteiraAsaas } = validacao.data;
+    await alterarTipoEPercentual(escola.id, professorId, tipo, percentualProfessor, carteiraAsaas);
   } catch (e) {
     if (e instanceof ErroProfessor) return erro(e.message);
     throw e;

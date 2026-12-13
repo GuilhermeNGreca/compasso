@@ -76,6 +76,7 @@ const DADOS_DA_COBRANCA = {
     select: {
       nome: true,
       email: true,
+      cpf: true,
       responsavel: { select: { nome: true, email: true, cpf: true } },
     },
   },

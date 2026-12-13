@@ -24,6 +24,7 @@ export async function listarProfessores(escolaId: string) {
     telefone: p.telefone,
     tipo: p.tipo,
     percentualProfessor: p.percentualProfessor,
+    carteiraAsaas: p.carteiraAsaas,
     ativo: p.ativo,
   }));
 }
@@ -90,6 +91,7 @@ export async function alterarTipoEPercentual(
   professorId: string,
   tipo: TipoProfessor,
   percentual: number,
+  carteiraAsaas: string | null = null,
 ) {
   const professor = await professoresRepository.buscarProfessor(escolaId, professorId);
   if (!professor) throw new ErroProfessor('Professor não encontrado.');
@@ -101,7 +103,12 @@ export async function alterarTipoEPercentual(
     await professoresRepository.atualizarTipoEPercentual(
       escolaId,
       professorId,
-      { tipo, percentualProfessor: percentualPorTipo(tipo, percentual) },
+      {
+        tipo,
+        percentualProfessor: percentualPorTipo(tipo, percentual),
+        // Contratado não recebe repasse: a carteira só vale para independente
+        carteiraAsaas: tipo === 'INDEPENDENTE' ? carteiraAsaas : null,
+      },
       tx,
     );
     // Ao virar independente, ganha regras próprias (multa, juros, reposição)

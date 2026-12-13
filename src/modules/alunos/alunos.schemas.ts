@@ -13,6 +13,11 @@ const somenteDigitosOpcional = textoOpcional.transform((valor) =>
   valor ? valor.replace(/\D/g, '') : null,
 );
 
+const cpfOpcional = somenteDigitosOpcional.refine(
+  (valor) => valor === null || valor.length === 11,
+  'O CPF precisa ter 11 números.',
+);
+
 const dataOpcional = z
   .union([z.literal(''), z.iso.date('Data inválida.')])
   .transform((valor) => (valor === '' ? null : valor));
@@ -20,6 +25,7 @@ const dataOpcional = z
 export const dadosAlunoSchema = z.object({
   nome: z.string().trim().min(2, 'Digite o nome do aluno.'),
   dataNascimento: dataOpcional,
+  cpf: cpfOpcional,
   telefone: somenteDigitosOpcional,
   observacoesSaude: textoOpcional,
 });

@@ -35,6 +35,7 @@ type Professor = {
   telefone: string | null;
   tipo: Tipo;
   percentualProfessor: number;
+  carteiraAsaas: string | null;
   ativo: boolean;
 };
 
@@ -111,6 +112,18 @@ function LinhaProfessor({ professor }: { professor: Professor }) {
             </Button>
           </Group>
         </Group>
+        {professor.tipo === 'INDEPENDENTE' && (
+          <TextInput
+            name="carteiraAsaas"
+            label="Carteira Asaas do professor"
+            description="Código da carteira (walletId) da conta Asaas dele. Com ela, a parte do professor é repassada direto a cada pagamento. Vazio: a divisão aparece só nos relatórios."
+            placeholder="Ex.: 0d6a5c3e-8f1b-4c2a-9e7d-1234567890ab"
+            defaultValue={professor.carteiraAsaas ?? ''}
+            size="xs"
+            mt="sm"
+            maw={420}
+          />
+        )}
       </form>
     </Paper>
   );
