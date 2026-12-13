@@ -87,6 +87,14 @@ Sistema (SaaS) para **escolas de dança**:
   curl -H "Authorization: Bearer SEU_CRON_SECRET" http://localhost:3000/api/cron/cobrancas
   ```
 
+## Publicar na Vercel (versão de teste)
+
+1. Na Vercel, **Add New → Project** e importe o repositório. Em **Environment Variables**, coloque só `BETTER_AUTH_SECRET` (um texto longo e aleatório) e clique em **Deploy**. O primeiro deploy falha por falta de banco: é esperado.
+2. No projeto, **Storage → Create Database → Neon** (região São Paulo) e **Connect**. A Vercel cria `DATABASE_URL` e `DATABASE_URL_UNPOOLED` sozinha. Depois, **Deployments → ⋯ → Redeploy**: as migrações rodam no build (`vercel-build`).
+3. (Opcional) Dados de teste: copie o `DATABASE_URL_UNPOOLED` em **Storage → Neon → .env.local** e rode `pnpm db:seed` com ele (apaga tudo antes!).
+
+O endereço do site é descoberto sozinho (`VERCEL_PROJECT_PRODUCTION_URL`). Sem `PAGAMENTOS_PROVEDOR`, os pagamentos usam a página de teste.
+
 ## Logins de teste
 
 Depois de rodar `pnpm db:seed`, todos os usuários abaixo usam a senha **`compasso123`**.

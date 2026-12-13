@@ -1,11 +1,13 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
+import { enderecoDoSistema } from '@/lib/endereco';
 import { prisma } from '@/lib/prisma';
 
 // Configuração do login (Better Auth) com e-mail e senha.
 // As tabelas têm nomes em português, então dizemos ao Better Auth como elas se chamam.
 export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL || enderecoDoSistema(),
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   emailAndPassword: {
     enabled: true,

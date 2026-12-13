@@ -5,12 +5,14 @@ import { z } from 'zod';
 import { erro, sucesso, type EstadoAcao } from '@/lib/acoes';
 import { usandoProvedorFake } from '@/lib/pagamentos';
 import type { AvisoFake } from '@/lib/pagamentos/fake';
-import { buscarCobrancaParaPagamentoDeTeste } from './financeiro.service';
+import {
+  buscarCobrancaParaPagamentoDeTeste,
+  processarAvisoDePagamento,
+} from './financeiro.service';
 
 /**
- * Só existe com o provedor fake: faz o papel do provedor e envia um aviso de
- * "pagamento confirmado" para o nosso webhook, com o token secreto, pela internet
- * (assim o caminho testado é o mesmo de um provedor real).
+ * Só existe com o provedor fake: faz o papel do provedor e entrega um aviso de
+ * "pagamento confirmado", tratado pelo mesmo caminho do webhook (idempotente).
  */
 export async function simularPagamento(_estado: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
   if (!usandoProvedorFake()) return erro('Pagamento de teste indisponível.');
@@ -33,15 +35,8 @@ export async function simularPagamento(_estado: EstadoAcao, dados: FormData): Pr
       metodo: metodo.data,
     },
   };
-  const endereco = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
-  const resposta = await fetch(`${endereco}/api/webhooks/pagamentos`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-webhook-token': process.env.PAGAMENTOS_WEBHOOK_TOKEN ?? '',
-    },
-    body: JSON.stringify(aviso),
-  });
-  if (!resposta.ok) return erro('O webhook recusou o aviso de pagamento.');
+  if ((await processarAvisoDePagamento(aviso)) !== 'processado') {
+    return erro('O aviso de pagamento não foi aceito.');
+  }
   return sucesso('Pagamento confirmado.');
 }

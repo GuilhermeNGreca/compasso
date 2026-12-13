@@ -11,6 +11,8 @@ export default defineConfig({
     seed: 'tsx prisma/seed.ts',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    // Migrações precisam da conexão direta. O banco criado pela Vercel (Neon) traz as duas:
+    // DATABASE_URL (compartilhada, para o sistema) e DATABASE_URL_UNPOOLED (direta).
+    url: process.env.DATABASE_URL_UNPOOLED || env('DATABASE_URL'),
   },
 });

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { enderecoDoSistema } from '@/lib/endereco';
 import type { ProvedorPagamentos } from './provedor';
 
 /**
@@ -26,8 +27,7 @@ export const provedorFake: ProvedorPagamentos = {
 
   async criarCobranca() {
     const idExterno = `fake_${randomUUID()}`;
-    const endereco = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
-    return { idExterno, linkPagamento: `${endereco}/pagamento-teste/${idExterno}` };
+    return { idExterno, linkPagamento: `${enderecoDoSistema()}/pagamento-teste/${idExterno}` };
   },
 
   lerAviso(corpo) {
