@@ -1,6 +1,27 @@
-import { dataDoBancoParaIso, hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
+import { Prisma, type MetodoPagamento } from '@/generated/prisma/client';
+import { dataDoBancoParaIso, dayjs, FUSO_HORARIO, hojeIso, isoParaDataDoBanco } from '@/lib/dayjs';
+import { obterProvedor } from '@/lib/pagamentos';
+import { emTransacao } from '@/lib/transacao';
+import * as escolasService from '@/modules/escolas/escolas.service';
+import {
+  calcularEncargos,
+  cobraNoMes,
+  dividirValor,
+  nomeDoMes,
+  somarMeses,
+  vencimentoNoMes,
+} from './calculos';
 import * as financeiroRepository from './financeiro.repository';
 import { situacaoDaCobranca, type SituacaoCobranca } from './situacao';
+
+export class ErroFinanceiro extends Error {}
+
+/** Mês de hoje no fuso da escola: "2026-12" */
+export function mesAtual() {
+  return hojeIso().slice(0, 7);
+}
+
+// ---------- Portal ----------
 
 export type MensalidadePortal = {
   id: string;
@@ -19,20 +40,15 @@ export async function listarMensalidadesDosAlunos(
   if (alunoIds.length === 0) return [];
   const cobrancas = await financeiroRepository.listarCobrancasDosAlunos(escolaId, alunoIds);
   const hoje = hojeIso();
-
-  return cobrancas.map((cobranca) => {
-    const vencimento = dataDoBancoParaIso(cobranca.vencimento);
+  return cobrancas.map((c) => {
+    const vencimento = dataDoBancoParaIso(c.vencimento);
     return {
-      id: cobranca.id,
-      descricao: cobranca.descricao,
-      aluno: cobranca.aluno.nome,
+      id: c.id,
+      descricao: c.descricao,
+      aluno: c.aluno.nome,
       vencimento,
-      valorCentavos:
-        cobranca.valorCentavos -
-        cobranca.descontoCentavos +
-        cobranca.multaCentavos +
-        cobranca.jurosCentavos,
-      situacao: situacaoDaCobranca({ status: cobranca.status, vencimento }, hoje),
+      valorCentavos: c.valorCentavos - c.descontoCentavos,
+      situacao: situacaoDaCobranca({ status: c.status, vencimento }, hoje),
     };
   });
 }
@@ -48,4 +64,370 @@ export async function resumoDeDebitos(escolaId: string, alunoId: string) {
     quantidade: vencidas.length,
     totalCentavos: vencidas.reduce((total, c) => total + c.valorCentavos - c.descontoCentavos, 0),
   };
+}
+
+// ---------- Geração das mensalidades ----------
+
+/**
+ * Gera as mensalidades do mês para as matrículas ativas (ou só para uma).
+ * Pode rodar quantas vezes quiser: a mesma matrícula nunca ganha duas cobranças no mesmo mês.
+ * Trancadas e canceladas não geram. O primeiro mês é cobrado cheio.
+ */
+export async function gerarMensalidades(escolaId: string, mes: string, matriculaId?: string) {
+  const matriculas = await financeiroRepository.listarMatriculasParaCobrar(escolaId, matriculaId);
+  const fimDoMes = `${mes}-31`;
+
+  const novas = matriculas
+    .filter((m) => dataDoBancoParaIso(m.dataInicio) <= fimDoMes)
+    .filter((m) => cobraNoMes(m.plano.periodicidade, dataDoBancoParaIso(m.dataInicio), mes))
+    .map((m) => ({
+      escolaId,
+      alunoId: m.alunoId,
+      matriculaId: m.id,
+      competencia: mes,
+      // Herda o dono do dinheiro da turma e guarda o percentual de hoje (para o split)
+      professorDonoId: m.turma.professorDonoId,
+      percentualProfessor: m.turma.professorDono?.percentualProfessor ?? 0,
+      descricao: `Mensalidade de ${nomeDoMes(mes)}, ${m.turma.nome}`,
+      valorCentavos: m.valorCentavos,
+      descontoCentavos: m.descontoCentavos,
+      vencimento: isoParaDataDoBanco(
+        vencimentoNoMes(mes, m.diaVencimento, dataDoBancoParaIso(m.dataInicio)),
+      ),
+    }));
+
+  if (novas.length === 0) return 0;
+  return financeiroRepository.criarMensalidades(novas);
+}
+
+/** Pendentes que passaram do vencimento viram "atrasadas". */
+export function atualizarAtrasadas(escolaId: string) {
+  return financeiroRepository.marcarAtrasadas(escolaId, isoParaDataDoBanco(hojeIso()));
+}
+
+/** Tarefa diária (cron): em todas as escolas ativas, gera as mensalidades do mês e marca atrasos. */
+export async function rotinaDiariaDeCobrancas() {
+  const mes = mesAtual();
+  let geradas = 0;
+  let atrasadas = 0;
+  for (const escolaId of await escolasService.listarIdsDasEscolasAtivas()) {
+    geradas += await gerarMensalidades(escolaId, mes);
+    atrasadas += await atualizarAtrasadas(escolaId);
+  }
+  return { mes, geradas, atrasadas };
+}
+
+// ---------- Valor devido (com multa e juros) ----------
+
+type CobrancaParaCalculo = {
+  escolaId: string;
+  professorDonoId: string | null;
+  valorCentavos: number;
+  descontoCentavos: number;
+  vencimento: Date;
+};
+
+/** Quanto a cobrança vale numa data, com multa e juros do dono do dinheiro (se ligados). */
+async function calcularDevido(cobranca: CobrancaParaCalculo, data: string) {
+  const regras = await escolasService.buscarRegrasDoDono(
+    cobranca.escolaId,
+    cobranca.professorDonoId,
+  );
+  const base = cobranca.valorCentavos - cobranca.descontoCentavos;
+  const encargos = calcularEncargos(base, dataDoBancoParaIso(cobranca.vencimento), data, {
+    multaAtiva: regras?.multaAtiva ?? false,
+    multaPercentual: regras?.multaPercentual ?? 0,
+    jurosAtivo: regras?.jurosAtivo ?? false,
+    jurosPercentualMes: regras?.jurosPercentualMes ?? 0,
+  });
+  return { base, ...encargos, total: base + encargos.multaCentavos + encargos.jurosCentavos };
+}
+
+type CobrancaComDados = NonNullable<
+  Awaited<ReturnType<typeof financeiroRepository.buscarCobranca>>
+>;
+
+async function paraLinha(c: CobrancaComDados, hoje: string) {
+  const vencimento = dataDoBancoParaIso(c.vencimento);
+  const devido = c.status === 'PAGA' ? null : await calcularDevido(c, hoje);
+  return {
+    id: c.id,
+    aluno: c.aluno.nome,
+    descricao: c.descricao,
+    vencimento,
+    situacao: situacaoDaCobranca({ status: c.status, vencimento }, hoje),
+    valorCentavos: c.valorCentavos - c.descontoCentavos,
+    devidoCentavos: devido?.total ?? null,
+    diasDeAtraso: devido?.diasDeAtraso ?? 0,
+    valorPagoCentavos: c.valorPagoCentavos,
+    pagoEm: c.pagoEm ? c.pagoEm.toISOString() : null,
+    metodo: c.metodo,
+    donoDoDinheiro: c.professorDono?.nome ?? null,
+    linkPagamento: c.linkPagamento,
+  };
+}
+
+export type LinhaCobranca = Awaited<ReturnType<typeof paraLinha>>;
+
+/** Uma cobrança com o detalhe do valor de hoje (original, desconto, multa e juros). */
+export async function buscarCobrancaDetalhada(escolaId: string, cobrancaId: string) {
+  const cobranca = await financeiroRepository.buscarCobranca(escolaId, cobrancaId);
+  if (!cobranca) return null;
+  const hoje = hojeIso();
+  const linha = await paraLinha(cobranca, hoje);
+  const devido = cobranca.status === 'PAGA' ? null : await calcularDevido(cobranca, hoje);
+  return {
+    ...linha,
+    alunoId: cobranca.alunoId,
+    valorOriginalCentavos: cobranca.valorCentavos,
+    descontoCentavos: cobranca.descontoCentavos,
+    multaCentavos: devido?.multaCentavos ?? cobranca.multaCentavos,
+    jurosCentavos: devido?.jurosCentavos ?? cobranca.jurosCentavos,
+    percentualProfessor: cobranca.professorDonoId ? cobranca.percentualProfessor : null,
+  };
+}
+
+export async function listarMensalidadesDoMes(escolaId: string, mes: string) {
+  const cobrancas = await financeiroRepository.listarCobrancasDoMes(escolaId, mes);
+  const hoje = hojeIso();
+  return Promise.all(cobrancas.map((c) => paraLinha(c, hoje)));
+}
+
+export async function listarInadimplencia(escolaId: string) {
+  const hoje = hojeIso();
+  const cobrancas = await financeiroRepository.listarCobrancasEmAtraso(
+    escolaId,
+    isoParaDataDoBanco(hoje),
+  );
+  return Promise.all(cobrancas.map((c) => paraLinha(c, hoje)));
+}
+
+// ---------- Pagamentos ----------
+
+/** Baixa feita pela escola (pagamento em dinheiro, Pix direto etc.), pelo valor devido hoje. */
+export async function darBaixaManual(
+  escolaId: string,
+  cobrancaId: string,
+  metodo: MetodoPagamento,
+) {
+  const cobranca = await financeiroRepository.buscarCobranca(escolaId, cobrancaId);
+  if (!cobranca) throw new ErroFinanceiro('Cobrança não encontrada.');
+  if (cobranca.status === 'PAGA') throw new ErroFinanceiro('Esta cobrança já está paga.');
+
+  const devido = await calcularDevido(cobranca, hojeIso());
+  const alteradas = await financeiroRepository.darBaixa(
+    { escolaId, id: cobrancaId },
+    {
+      valorPagoCentavos: devido.total,
+      multaCentavos: devido.multaCentavos,
+      jurosCentavos: devido.jurosCentavos,
+      pagoEm: new Date(),
+      metodo,
+    },
+  );
+  if (alteradas === 0) throw new ErroFinanceiro('Esta cobrança já está paga.');
+  return devido.total;
+}
+
+/**
+ * Link para pagar a cobrança. Na primeira vez, registra a cobrança no provedor
+ * (com o valor devido hoje e a divisão do independente) e guarda o link.
+ */
+export async function obterLinkDePagamento(escolaId: string, cobrancaId: string) {
+  const cobranca = await financeiroRepository.buscarCobranca(escolaId, cobrancaId);
+  if (!cobranca) throw new ErroFinanceiro('Cobrança não encontrada.');
+  if (cobranca.status === 'PAGA') throw new ErroFinanceiro('Esta cobrança já está paga.');
+  if (cobranca.status === 'CANCELADA') throw new ErroFinanceiro('Esta cobrança foi cancelada.');
+  if (cobranca.linkPagamento) return cobranca.linkPagamento;
+
+  const devido = await calcularDevido(cobranca, hojeIso());
+  // Quem paga: o responsável, quando houver; senão, o próprio aluno
+  const pagador = cobranca.aluno.responsavel ?? {
+    nome: cobranca.aluno.nome,
+    email: cobranca.aluno.email,
+    cpf: null,
+  };
+  const noProvedor = await obterProvedor().criarCobranca({
+    cobrancaId: cobranca.id,
+    descricao: cobranca.descricao,
+    valorCentavos: devido.total,
+    vencimento: dataDoBancoParaIso(cobranca.vencimento),
+    pagador,
+    split: { percentualProfessor: cobranca.professorDonoId ? cobranca.percentualProfessor : 0 },
+  });
+  await financeiroRepository.guardarCobrancaNoProvedor(escolaId, cobrancaId, noProvedor);
+  return noProvedor.linkPagamento;
+}
+
+export type ResultadoDoAviso = 'processado' | 'repetido' | 'ignorado';
+
+/**
+ * Trata o aviso de pagamento que chega pelo webhook. É idempotente:
+ * - o mesmo aviso repetido é anotado uma vez só (o id do aviso é único no banco);
+ * - a baixa só acontece se a cobrança ainda não estava paga.
+ */
+export async function processarAvisoDePagamento(corpo: unknown): Promise<ResultadoDoAviso> {
+  const provedor = obterProvedor();
+  const aviso = provedor.lerAviso(corpo);
+  if (!aviso) return 'ignorado';
+
+  const cobranca = await financeiroRepository.buscarCobrancaPeloIdExterno(aviso.idExterno);
+  if (!cobranca) return 'ignorado';
+
+  const pagoEm = dayjs(aviso.pagoEm).tz(FUSO_HORARIO).format('YYYY-MM-DD');
+  const devido = await calcularDevido(cobranca, pagoEm);
+
+  try {
+    await emTransacao(async (tx) => {
+      await financeiroRepository.registrarAviso(
+        {
+          provedor: provedor.nome,
+          idDoAviso: aviso.idDoAviso,
+          corpo: corpo as Prisma.InputJsonValue,
+        },
+        tx,
+      );
+      await financeiroRepository.darBaixa(
+        { idExterno: aviso.idExterno },
+        {
+          valorPagoCentavos: aviso.valorPagoCentavos,
+          multaCentavos: devido.multaCentavos,
+          jurosCentavos: devido.jurosCentavos,
+          pagoEm: aviso.pagoEm,
+          metodo: aviso.metodo,
+        },
+        tx,
+      );
+    });
+  } catch (e) {
+    // P2002 = valor repetido em campo único: este aviso já tinha sido processado
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return 'repetido';
+    throw e;
+  }
+  return 'processado';
+}
+
+/** Dados da cobrança para a página de pagamento de teste (provedor fake). */
+export async function buscarCobrancaParaPagamentoDeTeste(idExterno: string) {
+  const cobranca = await financeiroRepository.buscarCobrancaPeloIdExterno(idExterno);
+  if (!cobranca) return null;
+  const devido = await calcularDevido(cobranca, hojeIso());
+  return {
+    descricao: cobranca.descricao,
+    valorCentavos: devido.total,
+    paga: cobranca.status === 'PAGA',
+  };
+}
+
+// ---------- Relatório do mês ----------
+
+function limitesDoMes(mes: string) {
+  const inicio = dayjs.tz(`${mes}-01`, FUSO_HORARIO);
+  return {
+    inicio: inicio.toDate(),
+    fim: inicio.add(1, 'month').toDate(),
+    inicioData: isoParaDataDoBanco(`${mes}-01`),
+    fimData: isoParaDataDoBanco(`${somarMeses(mes, 1)}-01`),
+  };
+}
+
+/**
+ * Receita do mês separada: escola × cada independente × total movimentado.
+ * O que entra numa turma de independente é dividido pelo percentual guardado na cobrança.
+ */
+export async function relatorioDoMes(escolaId: string, mes: string) {
+  const limites = limitesDoMes(mes);
+  const [pagamentos, despesas] = await Promise.all([
+    financeiroRepository.listarPagamentosEntre(escolaId, limites.inicio, limites.fim),
+    financeiroRepository.listarDespesasEntre(escolaId, limites.inicioData, limites.fimData),
+  ]);
+
+  let totalMovimentado = 0;
+  let escolaCentavos = 0;
+  const independentes = new Map<
+    string,
+    { nome: string; movimentado: number; professor: number; escola: number; despesas: number }
+  >();
+  const doIndependente = (id: string, nome: string) => {
+    const atual = independentes.get(id) ?? {
+      nome,
+      movimentado: 0,
+      professor: 0,
+      escola: 0,
+      despesas: 0,
+    };
+    independentes.set(id, atual);
+    return atual;
+  };
+
+  for (const p of pagamentos) {
+    const valor = p.valorPagoCentavos ?? 0;
+    totalMovimentado += valor;
+    if (!p.professorDonoId) {
+      escolaCentavos += valor;
+      continue;
+    }
+    const partes = dividirValor(valor, p.percentualProfessor);
+    escolaCentavos += partes.escolaCentavos;
+    const linha = doIndependente(p.professorDonoId, p.professorDono?.nome ?? 'Professor');
+    linha.movimentado += valor;
+    linha.professor += partes.professorCentavos;
+    linha.escola += partes.escolaCentavos;
+  }
+
+  let despesasEscola = 0;
+  for (const d of despesas) {
+    if (d.professorDonoId) {
+      doIndependente(d.professorDonoId, d.professorDono?.nome ?? 'Professor').despesas +=
+        d.valorCentavos;
+    } else {
+      despesasEscola += d.valorCentavos;
+    }
+  }
+
+  return {
+    mes,
+    nomeDoMes: nomeDoMes(mes),
+    totalMovimentado,
+    escolaCentavos,
+    despesasEscola,
+    saldoEscola: escolaCentavos - despesasEscola,
+    independentes: [...independentes.entries()]
+      .map(([id, valores]) => ({ id, ...valores }))
+      .sort((a, b) => a.nome.localeCompare(b.nome)),
+  };
+}
+
+// ---------- Despesas ----------
+
+export async function listarDespesasDoMes(escolaId: string, mes: string) {
+  const limites = limitesDoMes(mes);
+  const despesas = await financeiroRepository.listarDespesasEntre(
+    escolaId,
+    limites.inicioData,
+    limites.fimData,
+  );
+  return despesas.map((d) => ({
+    id: d.id,
+    descricao: d.descricao,
+    categoria: d.categoria,
+    valorCentavos: d.valorCentavos,
+    data: dataDoBancoParaIso(d.data),
+    donoDoDinheiro: d.professorDono?.nome ?? null,
+  }));
+}
+
+/** Despesa da escola (as dos independentes são lançadas por eles, na área do professor). */
+export async function lancarDespesaDaEscola(
+  escolaId: string,
+  dados: { descricao: string; categoria: string; valorCentavos: number; data: string },
+) {
+  await financeiroRepository.criarDespesa({
+    escolaId,
+    professorDonoId: null,
+    descricao: dados.descricao,
+    categoria: dados.categoria,
+    valorCentavos: dados.valorCentavos,
+    data: isoParaDataDoBanco(dados.data),
+  });
 }

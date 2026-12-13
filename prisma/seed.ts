@@ -162,6 +162,7 @@ async function gerarMensalidades(dados: {
         professorDonoId: dados.professorDonoId,
         percentualProfessor: dados.percentualProfessor,
         descricao: `Mensalidade de ${nomesMeses[mes] ?? mes}`,
+        competencia: mes,
         valorCentavos: dados.valorCentavos,
         vencimento: dia(vencimento),
         status,

@@ -65,3 +65,7 @@ export async function atualizarRegrasDaEscola(
 ) {
   await prisma.regras.updateMany({ where: { escolaId, professorDonoId: null }, data: dados });
 }
+
+export function listarIdsDasEscolasAtivas() {
+  return prisma.escola.findMany({ where: { status: 'ATIVA' }, select: { id: true } });
+}

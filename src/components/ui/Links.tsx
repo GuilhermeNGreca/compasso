@@ -1,8 +1,15 @@
 'use client';
 
 // O Link do Next não pode ser passado como propriedade a partir de uma página do servidor.
-// Estes dois componentes fazem essa ligação do lado do navegador.
-import { Anchor, Button, type AnchorProps, type ButtonProps } from '@mantine/core';
+// Estes componentes fazem essa ligação do lado do navegador.
+import {
+  ActionIcon,
+  Anchor,
+  Button,
+  type ActionIconProps,
+  type AnchorProps,
+  type ButtonProps,
+} from '@mantine/core';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -23,5 +30,19 @@ export function TextoLink({ href, children, ...props }: AnchorProps & ComHref) {
     <Anchor component={Link} href={href} {...props}>
       {children}
     </Anchor>
+  );
+}
+
+/** Botão só com ícone que navega para outra página (precisa de um rótulo para leitores de tela). */
+export function IconeLink({
+  href,
+  children,
+  rotulo,
+  ...props
+}: ActionIconProps & ComHref & { rotulo: string }) {
+  return (
+    <ActionIcon component={Link} href={href} aria-label={rotulo} {...props}>
+      {children}
+    </ActionIcon>
   );
 }

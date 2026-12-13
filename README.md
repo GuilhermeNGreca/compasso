@@ -14,7 +14,13 @@ Sistema (SaaS) para **escolas de dança**:
 - Uma pessoa com vários papéis escolhe a área (`/escolher-area`) e troca pelo botão **Trocar área**.
 - Bloqueio de login: sem vínculo ativo, escola bloqueada ou aluno/responsável sem matrícula ativa.
 - Troca obrigatória da senha provisória no primeiro acesso.
-- **Painel**: indicadores do mês e tabela de alunos com a situação da mensalidade.
+- **Painel**:
+  - indicadores do mês;
+  - **alunos e responsáveis** (cadastro no mesmo formulário, irmãos, senha provisória, inativar);
+  - **turmas e horários** (dono do dinheiro, capacidade, professor, arquivar);
+  - **matrículas e planos** (matricular, trancar, destrancar, trocar de turma, cancelar, reativar com avisos);
+  - **financeiro**: mensalidades do mês, atrasos com multa e juros, baixa manual, link de pagamento, receita separada (escola × independentes × total) e despesas;
+  - **configurações** (dados da escola, modalidades e níveis, planos, regras, professores).
 - **Portal**: mensalidades, horários e avisos (o responsável vê todos os filhos). O botão **Pagar** ainda está desabilitado.
 - **Área do professor**: menu muda para contratado ou independente.
 - **Admin**: lista de escolas com status e professores independentes usados/limite.
@@ -42,7 +48,8 @@ Sistema (SaaS) para **escolas de dança**:
    Abra o `.env.local` e preencha:
    - `DATABASE_URL`: troque `SENHA` pela senha do usuário `postgres`;
    - `BETTER_AUTH_SECRET`: um texto longo e aleatório (gere com `openssl rand -base64 32`);
-   - `PAGAMENTOS_WEBHOOK_TOKEN`: outro texto aleatório.
+   - `PAGAMENTOS_WEBHOOK_TOKEN`: outro texto aleatório;
+   - `CRON_SECRET`: mais um texto aleatório (protege a tarefa diária de cobranças).
 
    O `.env.local` **nunca** vai para o Git.
 
@@ -63,6 +70,16 @@ Sistema (SaaS) para **escolas de dança**:
    ```bash
    pnpm dev
    ```
+
+## Pagamentos e cobranças no desenvolvimento
+
+- **Provedor fake:** no desenvolvimento nada é cobrado de verdade. Em **Financeiro → Receber → Gerar link de pagamento**, o link abre uma página de teste (`/pagamento-teste/...`) com o botão **Pagar**. Ela envia o aviso de pagamento para o webhook (`/api/webhooks/pagamentos`), como o Asaas fará, e a cobrança fica paga sozinha.
+- **Webhook:** só aceita quem envia o token `PAGAMENTOS_WEBHOOK_TOKEN` no cabeçalho `x-webhook-token`. O mesmo aviso repetido não dá baixa em dobro.
+- **Tarefa diária** (`/api/cron/cobrancas`): gera as mensalidades do mês (sem duplicar) e marca as atrasadas. Na Vercel ela roda sozinha (`vercel.json`). No desenvolvimento, use o botão **Gerar mensalidades** do Financeiro ou chame:
+
+  ```bash
+  curl -H "Authorization: Bearer SEU_CRON_SECRET" http://localhost:3000/api/cron/cobrancas
+  ```
 
 ## Logins de teste
 

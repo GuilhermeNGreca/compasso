@@ -514,6 +514,8 @@ model Cobranca {
   // Cópia do percentual do professor no momento da cobrança (para o split)
   percentualProfessor Int              @default(0) @map("percentual_professor")
   descricao           String
+  // Mês a que a mensalidade se refere ("2026-12"). Vazio em cobranças de evento.
+  competencia         String?
   valorCentavos       Int              @map("valor_centavos")
   descontoCentavos    Int              @default(0) @map("desconto_centavos")
   multaCentavos       Int              @default(0) @map("multa_centavos")
@@ -535,6 +537,8 @@ model Cobranca {
   evento        Evento?    @relation(fields: [eventoId], references: [id])
   professorDono Professor? @relation(fields: [professorDonoId], references: [id])
 
+  // Uma mensalidade por matrícula por mês: gerar duas vezes nunca duplica
+  @@unique([matriculaId, competencia])
   @@index([escolaId])
   @@index([escolaId, vencimento])
   @@map("cobrancas")

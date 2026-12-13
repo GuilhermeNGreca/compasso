@@ -77,3 +77,24 @@ export function atualizarRegrasDaEscola(escolaId: string, dados: DadosRegras) {
     jurosPercentualMes: dados.jurosAtivo ? dados.jurosPercentualMes : 0,
   });
 }
+
+/** Escolas ativas (para as tarefas agendadas, que passam por todas). */
+export async function listarIdsDasEscolasAtivas() {
+  const escolas = await escolasRepository.listarIdsDasEscolasAtivas();
+  return escolas.map((e) => e.id);
+}
+
+/**
+ * Regras de multa e juros de quem é o dono do dinheiro: a escola ou o professor
+ * independente. Contratado não tem regras próprias (segue a escola).
+ */
+export async function buscarRegrasDoDono(escolaId: string, professorDonoId: string | null) {
+  if (professorDonoId) {
+    const doIndependente = await escolasRepository.buscarRegrasDoIndependente(
+      escolaId,
+      professorDonoId,
+    );
+    if (doIndependente) return doIndependente;
+  }
+  return escolasRepository.buscarRegrasDaEscola(escolaId);
+}

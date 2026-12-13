@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { erro, sucesso, type EstadoAcao } from '@/lib/acoes';
 import { exigirPapel } from '@/lib/auth/sessao';
+import * as financeiroService from '@/modules/financeiro/financeiro.service';
 import { matriculaSchema, motivoSchema, planoSchema } from './matriculas.schemas';
 import * as matriculasService from './matriculas.service';
 
@@ -93,6 +94,9 @@ export async function salvarMatricula(_estado: EstadoAcao, dados: FormData): Pro
     }
   });
   if (problema) return erro(problema);
+
+  // O primeiro mês é cobrado cheio: a mensalidade já sai agora (se o mês de início já chegou)
+  await financeiroService.gerarMensalidades(escola.id, financeiroService.mesAtual(), novaId);
 
   revalidarTudo();
   redirect(`/painel/matriculas/${novaId}`);
