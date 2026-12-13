@@ -15,7 +15,8 @@ Sistema (SaaS) para **escolas de dança**:
 - Bloqueio de login: sem vínculo ativo, escola bloqueada ou aluno/responsável sem matrícula ativa.
 - Troca obrigatória da senha provisória no primeiro acesso.
 - **Painel**:
-  - indicadores do mês;
+  - **início**: indicadores do mês (recebido separado entre escola e independentes), aulas de hoje com a situação da chamada e o que precisa de atenção (atrasos, reposições, turmas lotadas);
+  - **avisos** para a escola toda ou para uma turma (o professor avisa as próprias turmas);
   - **alunos e responsáveis** (cadastro no mesmo formulário, irmãos, senha provisória, inativar);
   - **turmas e horários** (dono do dinheiro, capacidade, professor, arquivar);
   - **matrículas e planos** (matricular, trancar, destrancar, trocar de turma, cancelar, reativar com avisos);

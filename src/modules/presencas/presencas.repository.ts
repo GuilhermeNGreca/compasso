@@ -26,3 +26,12 @@ export function salvarPresenca(
     create: { escolaId, turmaId, alunoId, data, situacao, registradoPorId },
   });
 }
+
+/** Turmas que já têm chamada registrada no dia. */
+export function listarTurmasComChamada(escolaId: string, data: Date) {
+  return prisma.presenca.findMany({
+    where: { escolaId, data },
+    distinct: ['turmaId'],
+    select: { turmaId: true },
+  });
+}

@@ -170,3 +170,12 @@ export async function registrarChamada(
     ...creditos,
   };
 }
+
+/** Ids das turmas com chamada feita no dia. */
+export async function turmasComChamadaNoDia(escolaId: string, data: string) {
+  const turmas = await presencasRepository.listarTurmasComChamada(
+    escolaId,
+    isoParaDataDoBanco(data),
+  );
+  return new Set(turmas.map((t) => t.turmaId));
+}
