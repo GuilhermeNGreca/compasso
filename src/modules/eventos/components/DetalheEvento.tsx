@@ -2,7 +2,7 @@ import { Alert, Grid, GridCol, Group, Paper, SimpleGrid, Stack, Text, Title } fr
 import { IconCash, IconClock, IconReceipt, IconScale } from '@tabler/icons-react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { StatCard } from '@/components/ui/StatCard';
-import { TextoLink } from '@/components/ui/Links';
+import { BotaoLink, TextoLink } from '@/components/ui/Links';
 import { hojeIso } from '@/lib/dayjs';
 import { formatarData, formatarMoeda } from '@/lib/format';
 import { FormularioDespesa } from '@/modules/financeiro/components/FormularioDespesa';
@@ -141,7 +141,8 @@ export function DetalheEvento({
             ) : (
               <Paper withBorder>
                 {participantes.map((p, i) => {
-                  const situacao = resumo.porAluno.get(p.id);
+                  const cobranca = resumo.porAluno.get(p.id);
+                  const situacao = cobranca?.situacao;
                   return (
                     <Group
                       key={p.id}
@@ -157,6 +158,16 @@ export function DetalheEvento({
                       </Text>
                       <Group gap="xs" wrap="nowrap">
                         {situacao && <StatusBadge situacao={situacao} />}
+                        {/* Pagamento em mãos: a escola dá a baixa na tela da cobrança */}
+                        {area === 'painel' && cobranca && situacao !== 'PAGA' && (
+                          <BotaoLink
+                            href={`/painel/financeiro/cobrancas/${cobranca.cobrancaId}`}
+                            size="xs"
+                            variant="light"
+                          >
+                            Receber
+                          </BotaoLink>
+                        )}
                         {editavel && situacao !== 'PAGA' && (
                           <AcaoEvento
                             area={area}

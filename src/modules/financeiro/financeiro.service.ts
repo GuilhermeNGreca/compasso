@@ -598,10 +598,14 @@ export async function resumoDoEvento(escolaId: string, eventoId: string) {
   let arrecadado = 0;
   let aReceber = 0;
   let parteProfessor = 0;
-  const porAluno = new Map<string, SituacaoCobranca>();
+  // Situação e id da cobrança de cada participante (o id leva à tela de receber)
+  const porAluno = new Map<string, { situacao: SituacaoCobranca; cobrancaId: string }>();
   for (const c of cobrancas) {
     const vencimento = dataDoBancoParaIso(c.vencimento);
-    porAluno.set(c.alunoId, situacaoDaCobranca({ status: c.status, vencimento }, hoje));
+    porAluno.set(c.alunoId, {
+      situacao: situacaoDaCobranca({ status: c.status, vencimento }, hoje),
+      cobrancaId: c.id,
+    });
     if (c.status === 'PAGA') {
       const pago = c.valorPagoCentavos ?? 0;
       arrecadado += pago;

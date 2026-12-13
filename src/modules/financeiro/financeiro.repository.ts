@@ -226,6 +226,7 @@ export function listarCobrancasDoEvento(escolaId: string, eventoId: string) {
   return prisma.cobranca.findMany({
     where: { escolaId, eventoId, status: { not: 'CANCELADA' } },
     select: {
+      id: true,
       alunoId: true,
       status: true,
       vencimento: true,
